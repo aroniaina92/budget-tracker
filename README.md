@@ -90,7 +90,9 @@ The *Savings wallet* box and *Belongs to* (fund) choice appear only on new walle
 Any expense can be paid from any wallet. If budgets add up to more than the money in your everyday wallets (savings excluded), Home shows a warning.
 A wallet below 0 just means a withdrawal or transfer was not recorded (e.g. Bank → Cash): record the transfer or adjust the wallet; budgets are not affected.
 
-**Tap a budget block** to see its budget, what was spent and what is left, and change the amount left (e.g. Laundry 15 000 until the end of the month); *Edit all budgets* there changes several at once. The difference is recorded in History.
+**Tap a budget block** to add an expense to it. The **✏️ in its top-right corner** shows its budget, what was spent and what is left, and changes the amount left (e.g. Laundry 15 000 until the end of the month); *Edit all budgets* there changes several at once.
+
+**🤝 Loans & advances** (+ menu): *Advance* = money spent now whose category you choose later; *Lent* = money lent to someone. Both leave the wallet but are not counted as spending yet, and appear on Home (not in the wallets total) until closed: an advance is *Settled from a category* (counted as that category's spending on that day — its budget does not change) or the money comes back; a loan is *Repaid* into a wallet (partial repayments allowed) or, if never repaid, counted as spending of a category.
 **🧾 Add expense** (above the budget blocks, and in each fund block) opens an expense for that section only: its categories and its wallets.
 
 **Budgets are a plan, wallets are the real money.** Each budget is the amount set for the month; remaining = budget − spent since the last salary. Goals hold the money that is in the savings wallets.

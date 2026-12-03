@@ -63,6 +63,9 @@ h2 .tot{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600;co
 .tile .v{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:auto;padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .s{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .tile.acc{min-height:78px}
+.tile .tedit{position:absolute;top:5px;right:5px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(255,255,255,.85);font-size:13px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tile .n{padding-right:24px}
+.loanrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)} .loanrow:last-child{border-bottom:0}
 .tile .badge{position:absolute;top:7px;right:7px;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:10px;background:#fff;color:var(--c)}
 .tile .badge.bad{background:var(--warn);color:#fff}
 .tile .badge.ok{background:var(--inc);color:#fff}
@@ -255,7 +258,11 @@ const TX = {
   transferSub:'Entre portefeuilles (+ frais)',moveSub:'D\'un budget à un autre',
   amount:'Montant',account:'Portefeuille',date:'Date',note:'Note (facultatif)',category:'Catégorie',save:'Enregistrer',
   saved:'Enregistré',undo:'Annuler',deleted:'Supprimé',tapCat:'Touchez une catégorie pour enregistrer',
-  withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',delWith:'Supprimer + {n} entrées ?',fundKind:'Type',kindMission:'Répété (missions : « Nouvelle mission » remet les budgets)',kindEvent:'Unique (événement : budget selon le plan)',
+  withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',loanS:'Prêts & avances',loanSub:'Prêté, ou catégorie décidée plus tard',loanLent:'Prêté',loanAdv:'Avance',
+  loanAdvLong:'Avance : dépense dont la catégorie sera choisie plus tard',loanLentLong:'Prêté à quelqu\'un (sera remboursé)',loanWho:'À qui ?',loanWhat:'Pour quoi ?',
+  loanBack:'Rendu',loanRepaid:'Remboursé',loanSettle:'Régler',loanLeft:'Reste',loanRepaidLong:'Remboursé (l\'argent revient)',loanWriteOff:'Ne sera pas remboursé : compter comme dépense d\'une catégorie',
+  loanSettleLong:'Régler depuis une catégorie (compte comme dépense de cette catégorie)',loanReturned:'L\'argent est revenu (non dépensé)',
+  loanSettleNote:'Le budget de la catégorie ne change pas : ce montant s\'ajoute à ses dépenses à cette date.',delWith:'Supprimer + {n} entrées ?',fundKind:'Type',kindMission:'Répété (missions : « Nouvelle mission » remet les budgets)',kindEvent:'Unique (événement : budget selon le plan)',
   fundShown:'Afficher dans l\'application',addFund:'Ajouter un fonds (projet, événement…)',eventBudgetS:'Budget par catégorie',addExpense:'Ajouter une dépense',budgetLbl:'Budget',newLeft:'Nouveau montant restant',editAll:'Modifier tous les budgets',editBudgets:'Modifier les budgets',editBudgetsIntro:'Indiquez ce qui reste à dépenser pour chaque catégorie (jusqu\'au prochain salaire / fin de mission). La différence est enregistrée.',
   missionLeftIntro:'Il reste ces montants de la mission précédente :',missionUnchecked:'Les montants non cochés sont remis à 0.',missionKeep:'Ajouter au même budget de la nouvelle mission',sinceDate:'Depuis le {d} (dernier salaire)',missionSince:'Mission depuis le {d}',startMission:'Nouvelle mission',
   sureMission:'Remettre les budgets ?',newMission:'Nouvelle mission',resetNote:'Remise à zéro',
@@ -315,7 +322,11 @@ const TX = {
   transferSub:'Between wallets (+ fees)',moveSub:'From one budget to another',
   amount:'Amount',account:'Wallet',date:'Date',note:'Note (optional)',category:'Category',save:'Save',
   saved:'Saved',undo:'Undo',deleted:'Deleted',tapCat:'Tap a category to save',
-  withdrawGoal:'Use savings',advanced:'Advanced options',delWith:'Delete + {n} entries?',fundKind:'Type',kindMission:'Repeated (missions: "Start new mission" resets the budgets)',kindEvent:'One-off (event: budget follows the plan)',
+  withdrawGoal:'Use savings',advanced:'Advanced options',loanS:'Loans & advances',loanSub:'Lent, or category decided later',loanLent:'Lent',loanAdv:'Advance',
+  loanAdvLong:'Advance: spending whose category is chosen later',loanLentLong:'Lent to someone (will be repaid)',loanWho:'To whom?',loanWhat:'What for?',
+  loanBack:'Returned',loanRepaid:'Repaid',loanSettle:'Settle',loanLeft:'Left',loanRepaidLong:'Repaid (the money comes back)',loanWriteOff:'Will not be repaid: count as spending of a category',
+  loanSettleLong:'Settle from a category (counts as spending of that category)',loanReturned:'The money came back (not spent)',
+  loanSettleNote:'The category\'s budget does not change: this amount is added to its spending on that date.',delWith:'Delete + {n} entries?',fundKind:'Type',kindMission:'Repeated (missions: "Start new mission" resets the budgets)',kindEvent:'One-off (event: budget follows the plan)',
   fundShown:'Show in the app',addFund:'Add a fund (project, event…)',eventBudgetS:'Budget per category',addExpense:'Add expense',budgetLbl:'Budget',newLeft:'New amount left',editAll:'Edit all budgets',editBudgets:'Edit budgets',editBudgetsIntro:'Type what is left to spend for each category (until the next salary / end of the mission). The difference is recorded.',
   missionLeftIntro:'These amounts are left from the previous mission:',missionUnchecked:'Unticked amounts are reset to 0.',missionKeep:'Add to the same budget in the new mission',sinceDate:'Since {d} (last salary)',missionSince:'Mission since {d}',startMission:'Start new mission',
   sureMission:'Reset the budgets?',newMission:'New mission',resetNote:'Reset',
@@ -374,7 +385,7 @@ function t(k){ return (TX[LANG] && TX[LANG][k]) || TX.fr[k] || k; }
 /* =====================================================================
    2. DEFAULT SET-UP
    ===================================================================== */
-const V = 7; // data-format version
+const V = 8; // data-format version
 const USABLE = ['urgency','health']; // savings that can be spent directly from the Expense form
 const EMO = {cash:'💵',orange:'🟠',mvola:'🟡',bank:'🏦',household:'🛒',savbank:'🏛️',savcash:'💰',zawallet:'🎶',fwcash:'🧭',
   rent:'🏠',jirama:'💡',food:'🍚',fuel:'⛽',transport:'🚌',maintenance:'🔧',laundry:'🧺',internet:'🌐',netflix:'🎬',
@@ -447,6 +458,7 @@ function migrate(){
     (S.salaries||[]).forEach(s=>(s.lines||[]).forEach(l=>{ if(LINES_V2[l.env]!=null) l.amount=LINES_V2[l.env]; }));
     S.irregular=Object.assign({threshold:200000,savingsPct:70,personal:['aroo','ohanna','cece'],account:'bank'},S.irregular||{},{remainderGoal:'land'});
   }
+  if(ver<8){ ensureLoanAcc(); }
   if(ver<7){
     S.funds=S.funds||[];
     S.funds.forEach(f=>{ if(f.cats&&!f.kind) f.kind='mission'; });
@@ -587,6 +599,14 @@ function nm(o){ if(!o) return '?'; return LANG==='en' ? (o.name_en||o.name_fr) :
 function em(o){ return (o&&o.emoji)||''; }
 function byOrder(a,b){ return (+a.order||0)-(+b.order||0); }
 function acts(list){ return list.filter(x=>isTrue(x.active)).sort(byOrder); }
+/** Money lent or advanced sits in a hidden account until it is repaid or settled from a category. */
+const LOAN_ACC='loans';
+function ensureLoanAcc(){
+  if(D.accounts.some(a=>a.id===LOAN_ACC)) return;
+  const a={id:LOAN_ACC,name_fr:'Prêts & avances',name_en:'Loans & advances',opening:0,active:true,order:99,emoji:'🤝',spend:'@loans',savings:false,fund:''};
+  D.accounts.push(a); call('apiUpsert','Accounts',a);
+}
+function isLoanAcc(id){ return id===LOAN_ACC; }
 function wallets(){ return acts(D.accounts).filter(a=>!a.spend&&!isTrue(a.savings)&&!a.fund); }   // personal everyday wallets
 function savWallets(){ return acts(D.accounts).filter(a=>isTrue(a.savings)&&!a.fund); }           // where savings are physically kept
 function fundWallets(f){ return f?acts(D.accounts).filter(a=>!a.spend&&(!a.fund||a.fund===f)):wallets(); } // shared + the fund's own wallets
@@ -851,7 +871,7 @@ function load(){
   if(CONN) pull();
 }
 function afterLoad(){
-  migrate();
+  migrate(); ensureLoanAcc();
   const roll=buildRollovers();
   if(roll.length){ call('apiAppend',roll); toast(t('rolloverDone')); }
 }
@@ -906,13 +926,14 @@ function budgetTile(key,o,B,spentM,cls,style,tick){
   if(tick==null) tick=0;
   const pct=budget>0?Math.min(100,spent/budget*100):(spent>0?100:0);
   let state=budget>0?'ok':'', badge='';
-  if(bal<0){ state='bad'; badge=`<span class="badge bad">${t('overspent')}</span>`; }
+  if(bal<0){ state='bad'; badge=`<span class="badge bad" style="right:36px">${t('overspent')}</span>`; }
   else if(budget>0 && tick && spent>budget*tick) state='over';
-  return `<button class="tile ${cls}" ${style?`style="${style}"`:''} onclick="${key.startsWith('c:')?`openBudgetOne('${key}')`:`openExpense('${key}')`}">
-    ${badge}<span class="e">${esc(em(o))}</span><span class="n">${esc(nm(o))}</span>
+  const edit=key.startsWith('c:')?`<span class="tedit" role="button" title="${t('editBudgets')}" onclick="event.stopPropagation();openBudgetOne('${key}')">✏️</span>`:'';
+  return `<div class="tile ${cls}" role="button" ${style?`style="${style}"`:''} onclick="openExpense('${key}')">
+    ${badge}${edit}<span class="e">${esc(em(o))}</span><span class="n">${esc(nm(o))}</span>
     <span class="v ${bal<0?'neg':''}">${fmt(bal)}</span>
     <span class="s">${fmtK(spent)} / ${fmtK(budget)}</span>
-    <span class="pb"><i class="${state}" style="width:${pct}%"></i>${budget>0&&tick?`<b style="left:${tick*100}%"></b>`:''}</span></button>`;
+    <span class="pb"><i class="${state}" style="width:${pct}%"></i>${budget>0&&tick?`<b style="left:${tick*100}%"></b>`:''}</span></div>`;
 }
 function goalTile(g,B){
   const bal=B.env['g:'+g.id]||0, tg=num(g.target), pct=tg?Math.min(100,bal/tg*100):0, dl=effDeadline(g,today());
@@ -949,6 +970,7 @@ function vHome(){
     <div class="big">${fmt(totW)}</div><div class="sub">${t('heroSub').replace('{b}',fmt(totBud)).replace('{g}',fmt(totSav))}</div></div>`+h;
   h+=`<h2 class="sec s-acc">${t('accounts')}<span class="tot">${fmt(totW)}</span></h2><div class="tiles">`+
     W.map(a=>walletTile(a,AB,'s-acc')).join('')+`</div>`;
+  h+=loanSection();
   // Budgets
   const pc=cats(), totB=pc.reduce((s,c)=>s+(B.env['c:'+c.id]||0),0);
   const budPos=pc.reduce((s,c)=>s+Math.max(0,B.env['c:'+c.id]||0),0);
@@ -1068,6 +1090,12 @@ function groupInfo(rs){
 }
 function groupInfo0(rs){
   const r=rs[0], tot=rs.reduce((s,x)=>s+x.amount,0);
+  if(r.ref&&r.ref.startsWith('loan-')){
+    const k=r.ref.split('-')[1];
+    if(r.type==='transfer'&&r.acc2===LOAN_ACC) return {k:'k-tr',label:(k==='L'?'🤝 '+t('loanLent'):'🧾 '+t('loanAdv'))+' · '+r.note,amt:-r.amount,cls:'neg',lines:[],acc:accName(r.acc)};
+    if(r.type==='transfer') return {k:'k-inc',label:'↩ '+t('loanBack')+' · '+r.note,amt:r.amount,cls:'pos',lines:[],acc:accName(r.acc2)};
+    return {k:'k-exp',label:'✅ '+r.note+' → '+envName(r.env),amt:-r.amount,cls:'neg',lines:[]};
+  }
   if(r.type==='adjust') return {k:'k-tr',label:'🔧 '+t('adjustment')+' · '+accName(r.acc),amt:tot,cls:tot<0?'neg':'pos',lines:rs.length>1?rs.map(x=>envLabel(x.env,rf(x))+' '+fmt(x.amount)):[]};
   const arrow=x=>`${envName(x.env)} → ${envName(x.env2)} ${fmt(x.amount)}`;
   if(r.ref&&r.ref.startsWith('sal-')){ const s=(D.settings.salaries||[]).find(x=>x.id===r.ref.split('-')[1]);
@@ -1250,6 +1278,63 @@ function adjSave(){
   commit(rows);
 }
 
+/* ----- Loans & advances -----
+   ref = 'loan-L-<id>-<n>' (lent to someone) or 'loan-A-<id>-<n>' (advance: the category is decided later)
+   out:   transfer wallet → loans       back: transfer loans → wallet
+   settle / write-off: expense from loans in a category (counts as spending of that category on that day) */
+function loanItems(){
+  const m={};
+  D.ledger.forEach(r=>{ if(!r.ref||!r.ref.startsWith('loan-')||rf(r)) return;
+    const [,k,id]=r.ref.split('-'); const it=m[id]=m[id]||{id,kind:k,name:'',out:0,back:0,date:r.date};
+    if(r.type==='transfer'&&r.acc2===LOAN_ACC){ it.out+=r.amount; if(!it.name) it.name=r.note; if(r.date<it.date) it.date=r.date; }
+    else if(r.type==='transfer'&&r.acc===LOAN_ACC) it.back+=r.amount;
+    else if(r.type==='expense'&&r.acc===LOAN_ACC) it.back+=r.amount; });
+  return Object.values(m).map(x=>Object.assign(x,{left:Math.round(x.out-x.back)})).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function loanSection(){
+  const L=loanItems().filter(x=>x.left>0); if(!L.length) return '';
+  const tot=L.reduce((s,x)=>s+x.left,0);
+  return `<h2 class="sec" style="--c:#0891b2;color:#0891b2"><span style="width:10px;height:10px;border-radius:3px;background:#0891b2"></span>🤝 ${t('loanS')}<span class="tot">${fmt(tot)} <span class="muted" style="font-weight:400">· ${t('notInTotal')}</span></span></h2>
+    <div class="fundcard" style="--c:#0891b2">`+L.map(x=>`<div class="loanrow"><div class="grow"><b>${x.kind==='L'?'🤝':'🧾'} ${esc(x.name||'—')}</b>
+      <div class="muted">${x.kind==='L'?t('loanLent'):t('loanAdv')} · ${dateLabel(x.date)}${x.back?' · '+t('loanBack')+' '+fmt(x.back):''}</div></div>
+      <span class="amt">${fmt(x.left)}</span><button class="btn sm" style="background:#0891b2" onclick="openLoanClose('${x.id}')">${x.kind==='L'?t('loanRepaid'):t('loanSettle')}</button></div>`).join('')+`</div>`;
+}
+let LN=null;
+function openLoan(kind){
+  kind=kind||'A';
+  const pick=(v,lab)=>`<button type="button" class="${kind===v?'on':''}" onclick="KEEPX=CALC.expr;openLoan('${v}')">${lab}</button>`;
+  sheet('🤝 '+t('loanS'),`<div class="pick" style="flex-direction:column;align-items:stretch">${pick('A','🧾 '+t('loanAdvLong'))}${pick('L','🤝 '+t('loanLentLong'))}</div>
+    <div class="f"><input id="lName" placeholder="${kind==='L'?t('loanWho'):t('loanWhat')}"></div>`+calcHtml(0)+
+    `<div class="lbl">${t('from')}</div>${walletPick('lAcc',lastAcc,wallets())}
+    <div class="f"><input id="lDate" type="date" value="${today()}"></div><div id="lErr" class="err"></div>
+    <button class="btn block" style="background:#0891b2" onclick="saveLoan('${kind}')">${t('save')}</button>`+keypadHtml());
+}
+function saveLoan(kind){
+  const a=calcVal(), acc=pickVal('lAcc'), name=$('lName').value.trim();
+  if(!a||!acc||!name){ $('lErr').textContent=!name?(kind==='L'?t('loanWho'):t('loanWhat')):t('amount')+' ?'; return; }
+  const id=uid().slice(-8);
+  commit([row({type:'transfer',amount:a,acc,acc2:LOAN_ACC,date:$('lDate').value||today(),grp:uid(),ref:`loan-${kind}-${id}-0`,note:name})]);
+}
+function openLoanClose(id){
+  const x=loanItems().find(i=>i.id===id); if(!x) return;
+  LN=x;
+  const opts=(x.kind==='L'?[['back','↩ '+t('loanRepaidLong')],['cat','🧾 '+t('loanWriteOff')]]:[['cat','🧾 '+t('loanSettleLong')],['back','↩ '+t('loanReturned')]]);
+  LN.mode=LN.mode||opts[0][0];
+  sheet(`${x.kind==='L'?'🤝':'🧾'} ${esc(x.name)}`,`<div class="card"><div class="row"><div class="grow muted">${t('loanLeft')}</div><span class="amt">${fmt(x.left)}</span></div></div>
+    <div class="pick" style="flex-direction:column;align-items:stretch">${opts.map(([v,l])=>`<button type="button" class="${LN.mode===v?'on':''}" onclick="LN.mode='${v}';KEEPX=CALC.expr;openLoanClose('${id}')">${l}</button>`).join('')}</div>`+
+    calcHtml(x.left)+
+    (LN.mode==='back'?`<div class="lbl">${t('intoWallet')}</div>${walletPick('lcAcc',lastAcc,wallets())}`
+      :`<div class="f"><label>${t('category')}</label><select id="lcCat">${envOptions('c:food',{catsOnly:true})}</select></div><div class="muted" style="margin:-4px 2px 8px">${t('loanSettleNote')}</div>`)+
+    `<div class="f"><input id="lcDate" type="date" value="${today()}"></div>
+    <button class="btn block" style="background:#0891b2" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml());
+}
+function saveLoanClose(){
+  const x=LN, a=Math.min(calcVal(),x.left); if(!a) return;
+  const date=$('lcDate').value||today(), ref=`loan-${x.kind}-${x.id}-${uid().slice(-5)}`, grp=uid();
+  if(x.mode==='back') commit([row({type:'transfer',amount:a,acc:LOAN_ACC,acc2:pickVal('lcAcc')||'cash',date,grp,ref,note:x.name})]);
+  else commit([row({type:'expense',amount:a,acc:LOAN_ACC,env:$('lcCat').value,date,grp,ref,note:x.name})]);
+}
+
 /* =====================================================================
    8. FORMS
    ===================================================================== */
@@ -1258,7 +1343,7 @@ function openAdd(){
   sheet(t('add'),`<div class="actions">
     ${A('🧾','expense','expenseSub',"openExpense()",'a-exp')}${A('💰','irregular','irregularSub',"openIrregular()",'a-inc')}
     ${A('💼','salary','salarySub',"openSalaryPick()",'a-sal')}${A('🎯','saving','savingSub',"openSaving('')",'a-sav')}
-    ${A('⇄','transfer','transferSub',"openTransfer()",'a-tr')}</div>
+    ${A('⇄','transfer','transferSub',"openTransfer()",'a-tr')}${A('🤝','loanS','loanSub',"openLoan()",'a-st')}</div>
     <div class="adv">${t('advanced')}</div><div class="actions">
     ${A('🔀','savTransfer','savTransferSub',"openSavTransfer()",'a-st')}${A('↪','move','moveSub',"openMove('')",'a-mv')}</div>`);
 }
@@ -1575,7 +1660,7 @@ function openTransfer(to,amount,fund){
   fund=fund||'';
   const from=wallets().some(a=>a.id===lastAcc)?lastAcc:'bank';
   const L=fund?fundWallets(fund):wallets().concat(savWallets());
-  const toL=fund?fundWallets(fund):acts(D.accounts).filter(a=>!a.fund);
+  const toL=fund?fundWallets(fund):acts(D.accounts).filter(a=>!a.fund&&a.spend!=='@loans');
   const own=fund?(L.find(a=>a.fund===fund)||{}).id:'';
   sheet('⇄ '+t('transfer'),fundPick(fund,"openTransfer('',0,'FUND')")+calcHtml(amount||0)+
     `<div class="lbl">${t('from')}</div>${walletPick('tFrom',fund?'bank':(to&&isSav(to)?'bank':from),L)}
@@ -1616,7 +1701,7 @@ function vSettings(){
      <div class="f"><label>${t('token')}</label><input id="cTok" autocomplete="off"></div>
      <button class="btn sm" onclick="connectSheet()">${t('connect')}</button> <span id="cMsg" class="muted"></span>`}</div>`);
   // wallets
-  h+=sec('👛 '+t('accountsS'),SC.wallets,`<div class="igrid">`+D.accounts.slice().sort(byOrder).map(a=>edItem('Accounts',a)).join('')+
+  h+=sec('👛 '+t('accountsS'),SC.wallets,`<div class="igrid">`+D.accounts.filter(a=>a.spend!=='@loans').sort(byOrder).map(a=>edItem('Accounts',a)).join('')+
     `<button class="additem" onclick="addItem('Accounts')">+ ${t('add')}</button></div>`);
   // personal categories
   h+=sec('🏷️ '+t('categories'),SC.cats,`<div class="igrid">`+D.categories.filter(c=>!c.fund).sort(byOrder).map(c=>edItem('Categories',c)).join('')+
