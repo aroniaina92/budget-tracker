@@ -1018,7 +1018,7 @@ function vGoals(){
   let h='';
   const SW=savWallets();
   if(SW.length){
-    const totS=SW.reduce((s,a)=>s+(B.acc[a.id]||0),0), totG=acts(D.goals).reduce((s,g)=>s+(B.env['g:'+g.id]||0),0);
+    const totS=SW.reduce((s,a)=>s+(B.acc[a.id]||0),0)+savLentOut(), totG=acts(D.goals).reduce((s,g)=>s+(B.env['g:'+g.id]||0),0);
     h+=`<h2 class="sec s-goal" style="margin-top:4px">${t('savWallets')}<span class="tot">${fmt(totS)}</span></h2><div class="tiles">`+SW.map(a=>walletTile(a,AB,'s-goal')).join('')+`</div>`;
     if(Math.round(totS-totG)!==0) h+=`<div class="card" style="margin-top:8px;border-left:4px solid var(--over)"><div class="row"><div class="grow muted">⚠️ ${t('savMismatch').replace('{g}',fmt(totG)).replace('{w}',fmt(totS))}</div>
       ${totG>totS?`<button class="btn sm" onclick="openTransfer('${defSav()}',${Math.round(totG-totS)})">${t('savFix')}</button>`:`<button class="btn sm" onclick="openSaving('',${Math.round(totS-totG)})">${t('shareInto')}</button>`}</div></div>`;
@@ -1284,55 +1284,63 @@ function adjSave(){
    settle / write-off: expense from loans in a category (counts as spending of that category on that day) */
 function loanItems(){
   const m={};
-  D.ledger.forEach(r=>{ if(!r.ref||!r.ref.startsWith('loan-')||rf(r)) return;
-    const [,k,id]=r.ref.split('-'); const it=m[id]=m[id]||{id,kind:k,name:'',out:0,back:0,date:r.date};
-    if(r.type==='transfer'&&r.acc2===LOAN_ACC){ it.out+=r.amount; if(!it.name) it.name=r.note; if(r.date<it.date) it.date=r.date; }
+  D.ledger.forEach(r=>{ if(!r.ref||!r.ref.startsWith('loan-')) return;
+    const [,k,id]=r.ref.split('-'); const it=m[id]=m[id]||{id,kind:k,name:'',out:0,back:0,date:r.date,fund:rf(r),src:''};
+    if(r.type==='transfer'&&r.acc2===LOAN_ACC){ it.out+=r.amount; if(!it.name) it.name=r.note; if(!it.src) it.src=r.acc; if(r.date<it.date) it.date=r.date; }
     else if(r.type==='transfer'&&r.acc===LOAN_ACC) it.back+=r.amount;
     else if(r.type==='expense'&&r.acc===LOAN_ACC) it.back+=r.amount; });
   return Object.values(m).map(x=>Object.assign(x,{left:Math.round(x.out-x.back)})).sort((a,b)=>a.date.localeCompare(b.date));
 }
+/** Personal savings that are lent out still belong to the goals (they come back). */
+function savLentOut(){ return loanItems().filter(x=>!x.fund&&x.left>0&&isSav(x.src)).reduce((s,x)=>s+x.left,0); }
+/** Wallets a fund's money can be taken from / returned to. */
+function loanWallets(fund){ return fund?fundWallets(fund):wallets().concat(savWallets()); }
 function loanSection(){
   const L=loanItems().filter(x=>x.left>0); if(!L.length) return '';
   const tot=L.reduce((s,x)=>s+x.left,0);
   return `<h2 class="sec" style="--c:#0891b2;color:#0891b2"><span style="width:10px;height:10px;border-radius:3px;background:#0891b2"></span>🤝 ${t('loanS')}<span class="tot">${fmt(tot)} <span class="muted" style="font-weight:400">· ${t('notInTotal')}</span></span></h2>
-    <div class="fundcard" style="--c:#0891b2">`+L.map(x=>`<div class="loanrow"><div class="grow"><b>${x.kind==='L'?'🤝':'🧾'} ${esc(x.name||'—')}</b>
-      <div class="muted">${x.kind==='L'?t('loanLent'):t('loanAdv')} · ${dateLabel(x.date)}${x.back?' · '+t('loanBack')+' '+fmt(x.back):''}</div></div>
+    <div class="fundcard" style="--c:#0891b2">`+L.map(x=>`<div class="loanrow"><div class="grow"><b>${x.fund?`<span class="ftag" style="background:${fundColor(x.fund)}">${esc(nm(fundObj(x.fund)))}</span>`:''}${x.kind==='L'?'🤝':'🧾'} ${esc(x.name||'—')}</b>
+      <div class="muted">${x.kind==='L'?t('loanLent'):t('loanAdv')} · ${esc(accName(x.src))} · ${dateLabel(x.date)}${x.back?' · '+t('loanBack')+' '+fmt(x.back):''}</div></div>
       <span class="amt">${fmt(x.left)}</span><button class="btn sm" style="background:#0891b2" onclick="openLoanClose('${x.id}')">${x.kind==='L'?t('loanRepaid'):t('loanSettle')}</button></div>`).join('')+`</div>`;
 }
 let LN=null;
-function openLoan(kind){
-  kind=kind||'A';
-  const pick=(v,lab)=>`<button type="button" class="${kind===v?'on':''}" onclick="KEEPX=CALC.expr;openLoan('${v}')">${lab}</button>`;
+function openLoan(kind,fund){
+  kind=kind||'A'; fund=fund||'';
+  const pick=(v,lab)=>`<button type="button" class="${kind===v?'on':''}" onclick="KEEPX=CALC.expr;openLoan('${v}','${fund}')">${lab}</button>`;
+  const L=loanWallets(fund), own=fund?(L.find(a=>a.fund===fund)||L[0]||{}).id:(L.some(a=>a.id===lastAcc)?lastAcc:(L[0]||{}).id);
   sheet('🤝 '+t('loanS'),`<div class="pick" style="flex-direction:column;align-items:stretch">${pick('A','🧾 '+t('loanAdvLong'))}${pick('L','🤝 '+t('loanLentLong'))}</div>
+    <div class="lbl">${t('whose')}</div>${fundPick(fund,`openLoan('${kind}','FUND')`)}
     <div class="f"><input id="lName" placeholder="${kind==='L'?t('loanWho'):t('loanWhat')}"></div>`+calcHtml(0)+
-    `<div class="lbl">${t('from')}</div>${walletPick('lAcc',lastAcc,wallets())}
+    `<div class="lbl">${t('from')}</div>${walletPick('lAcc',own,L)}
     <div class="f"><input id="lDate" type="date" value="${today()}"></div><div id="lErr" class="err"></div>
-    <button class="btn block" style="background:#0891b2" onclick="saveLoan('${kind}')">${t('save')}</button>`+keypadHtml());
+    <button class="btn block" style="background:#0891b2" onclick="saveLoan('${kind}','${fund}')">${t('save')}</button>`+keypadHtml());
 }
-function saveLoan(kind){
+function saveLoan(kind,fund){
   const a=calcVal(), acc=pickVal('lAcc'), name=$('lName').value.trim();
   if(!a||!acc||!name){ $('lErr').textContent=!name?(kind==='L'?t('loanWho'):t('loanWhat')):t('amount')+' ?'; return; }
   const id=uid().slice(-8);
-  commit([row({type:'transfer',amount:a,acc,acc2:LOAN_ACC,date:$('lDate').value||today(),grp:uid(),ref:`loan-${kind}-${id}-0`,note:name})]);
+  commit([row({type:'transfer',amount:a,acc,acc2:LOAN_ACC,date:$('lDate').value||today(),grp:uid(),ref:`loan-${kind}-${id}-0`,note:name,fund:fund||''})]);
 }
 function openLoanClose(id){
   const x=loanItems().find(i=>i.id===id); if(!x) return;
-  LN=x;
+  const keepMode=LN&&LN.id===id?LN.mode:null;
+  LN=x; LN.mode=keepMode;
   const opts=(x.kind==='L'?[['back','↩ '+t('loanRepaidLong')],['cat','🧾 '+t('loanWriteOff')]]:[['cat','🧾 '+t('loanSettleLong')],['back','↩ '+t('loanReturned')]]);
   LN.mode=LN.mode||opts[0][0];
   sheet(`${x.kind==='L'?'🤝':'🧾'} ${esc(x.name)}`,`<div class="card"><div class="row"><div class="grow muted">${t('loanLeft')}</div><span class="amt">${fmt(x.left)}</span></div></div>
     <div class="pick" style="flex-direction:column;align-items:stretch">${opts.map(([v,l])=>`<button type="button" class="${LN.mode===v?'on':''}" onclick="LN.mode='${v}';KEEPX=CALC.expr;openLoanClose('${id}')">${l}</button>`).join('')}</div>`+
     calcHtml(x.left)+
-    (LN.mode==='back'?`<div class="lbl">${t('intoWallet')}</div>${walletPick('lcAcc',lastAcc,wallets())}`
-      :`<div class="f"><label>${t('category')}</label><select id="lcCat">${envOptions('c:food',{catsOnly:true})}</select></div><div class="muted" style="margin:-4px 2px 8px">${t('loanSettleNote')}</div>`)+
+    (LN.mode==='back'?`<div class="lbl">${t('intoWallet')}</div>${walletPick('lcAcc',x.src,loanWallets(x.fund))}`
+      :(x.fund&&!cats(x.fund).length?`<div class="muted" style="margin:0 2px 8px">${esc(fundName(x.fund))}</div>`
+        :`<div class="f"><label>${t('category')}</label><select id="lcCat">${envOptions(x.fund?'':'c:food',{catsOnly:true,fund:x.fund})}</select></div><div class="muted" style="margin:-4px 2px 8px">${t('loanSettleNote')}</div>`))+
     `<div class="f"><input id="lcDate" type="date" value="${today()}"></div>
     <button class="btn block" style="background:#0891b2" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml());
 }
 function saveLoanClose(){
   const x=LN, a=Math.min(calcVal(),x.left); if(!a) return;
   const date=$('lcDate').value||today(), ref=`loan-${x.kind}-${x.id}-${uid().slice(-5)}`, grp=uid();
-  if(x.mode==='back') commit([row({type:'transfer',amount:a,acc:LOAN_ACC,acc2:pickVal('lcAcc')||'cash',date,grp,ref,note:x.name})]);
-  else commit([row({type:'expense',amount:a,acc:LOAN_ACC,env:$('lcCat').value,date,grp,ref,note:x.name})]);
+  if(x.mode==='back') commit([row({type:'transfer',amount:a,acc:LOAN_ACC,acc2:pickVal('lcAcc')||x.src,date,grp,ref,note:x.name,fund:x.fund})]);
+  else commit([row({type:'expense',amount:a,acc:LOAN_ACC,env:$('lcCat')?$('lcCat').value:'',date,grp,ref,note:x.name,fund:x.fund})]);
 }
 
 /* =====================================================================
@@ -1585,7 +1593,7 @@ function irregSave(){
 
 /* ----- Saving: money from "To assign" (or a budget) into goals, by need ----- */
 function savExcess(){ // money in savings wallets that is not in any goal yet
-  const B=balances(); const totS=savWallets().reduce((s,a)=>s+(B.acc[a.id]||0),0), totG=acts(D.goals).reduce((s,g)=>s+(B.env['g:'+g.id]||0),0);
+  const B=balances(); const totS=savWallets().reduce((s,a)=>s+(B.acc[a.id]||0),0)+savLentOut(), totG=acts(D.goals).reduce((s,g)=>s+(B.env['g:'+g.id]||0),0);
   return Math.round(totS-totG);
 }
 function openSaving(src,amount,from){
