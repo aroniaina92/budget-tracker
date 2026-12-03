@@ -147,6 +147,9 @@ h2 .tot{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600;co
 .whist .wr{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
 .whist .wr:last-child{border-bottom:0}
 .whist .wr .grow{min-width:0} .whist .wr .d{color:var(--muted);font-size:11.5px}
+.stabs{position:sticky;top:calc(52px + env(safe-area-inset-top));z-index:4;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(243,245,246,.95);padding:6px 0 8px;margin:-4px 0 4px;backdrop-filter:blur(4px)}
+.stabs button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 2px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .adv{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted);margin:16px 2px 8px}
 .gcard{border-left:4px solid var(--c)}
 /* bottom sheet */
@@ -229,7 +232,7 @@ th{color:var(--muted);font-weight:500}
 <header>
   <button id="backBtn" onclick="history.back()" aria-label="Back" style="display:none;font-size:18px;padding:4px 10px">←</button>
   <h1 id="title">Budget</h1>
-  <button id="sync" onclick="go('settings');setTimeout(()=>{const e=document.getElementById('syncBox');if(e)e.scrollIntoView({block:'center'})},50)">☁</button>
+  <button id="sync" onclick="STAB='app';go('settings');setTimeout(()=>{const e=document.getElementById('syncBox');if(e)e.scrollIntoView({block:'center'})},50)">☁</button>
   <button id="langBtn" onclick="toggleLang()">FR</button>
   <button onclick="go('settings')" aria-label="Settings">⚙︎</button>
 </header>
@@ -258,7 +261,8 @@ const TX = {
   transferSub:'Entre portefeuilles (+ frais)',moveSub:'D\'un budget à un autre',
   amount:'Montant',account:'Portefeuille',date:'Date',note:'Note (facultatif)',category:'Catégorie',save:'Enregistrer',
   saved:'Enregistré',undo:'Annuler',deleted:'Supprimé',tapCat:'Touchez une catégorie pour enregistrer',
-  withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',savingsFund:'Épargne',loanSpentOn:'Dépensé pour',loanBetween:'Emprunt entre fonds',loanBetweenLong:'Emprunter entre fonds (ex. Terrain → Personnel)',loanFromFund:'Emprunté au fonds',loanToFund:'Pour',
+  withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',loanUseGoal:'Ne pas rembourser : prendre sur un objectif d\'épargne',loanWhichGoal:'Pris sur l\'objectif',
+  loanUseGoalNote:'L\'objectif diminue de ce montant (dépense d\'épargne). Vos portefeuilles et budgets ne changent pas.',loanNotRepaid:'non remboursé',loanUsedSavings:'Pris sur l\'épargne',tabBudget:'Budget',tabSavings:'Épargne',tabApp:'Appli',savingsFund:'Épargne',loanSpentOn:'Dépensé pour',loanBetween:'Emprunt entre fonds',loanBetweenLong:'Emprunter entre fonds (ex. Terrain → Personnel)',loanFromFund:'Emprunté au fonds',loanToFund:'Pour',
   loanTakenFrom:'Pris dans le portefeuille',loanPutInto:'Mis dans le portefeuille',loanReturnInto:'Rendu dans le portefeuille',
   loanBetweenNote:'L\'argent sort du portefeuille du fonds prêteur, qui le garde dans son total jusqu\'au remboursement. Au remboursement, il compte comme dépense de la catégorie choisie ici (modifiable).',loanBorrowLong:'Emprunté à quelqu\'un (à rembourser plus tard)',loanBorrowed:'Emprunté',loanFromWho:'À qui ?',
   loanPayBack:'Rembourser',loanPaidBack:'Remboursé',loanPayCat:'Rembourser depuis une catégorie (compte comme dépense)',loanPayNoSpend:'Rembourser sans le compter comme dépense',
@@ -326,7 +330,8 @@ const TX = {
   transferSub:'Between wallets (+ fees)',moveSub:'From one budget to another',
   amount:'Amount',account:'Wallet',date:'Date',note:'Note (optional)',category:'Category',save:'Save',
   saved:'Saved',undo:'Undo',deleted:'Deleted',tapCat:'Tap a category to save',
-  withdrawGoal:'Use savings',advanced:'Advanced options',savingsFund:'Savings',loanSpentOn:'Spent on',loanBetween:'Borrowed between funds',loanBetweenLong:'Borrow between funds (e.g. Field work → Personal)',loanFromFund:'Borrowed from fund',loanToFund:'For',
+  withdrawGoal:'Use savings',advanced:'Advanced options',loanUseGoal:'Don\'t pay back: take it from a savings goal',loanWhichGoal:'Taken from goal',
+  loanUseGoalNote:'The goal goes down by this amount (savings spending). Your wallets and budgets do not change.',loanNotRepaid:'not paid back',loanUsedSavings:'Taken from savings',tabBudget:'Budget',tabSavings:'Savings',tabApp:'App',savingsFund:'Savings',loanSpentOn:'Spent on',loanBetween:'Borrowed between funds',loanBetweenLong:'Borrow between funds (e.g. Field work → Personal)',loanFromFund:'Borrowed from fund',loanToFund:'For',
   loanTakenFrom:'Taken from wallet',loanPutInto:'Put into wallet',loanReturnInto:'Returned into wallet',
   loanBetweenNote:'The money leaves the lending fund\'s wallet; that fund keeps it in its total until it is paid back. When paid back, it counts as spending of the category chosen here (can be changed).',loanBorrowLong:'Borrowed from someone (to pay back later)',loanBorrowed:'Borrowed',loanFromWho:'From whom?',
   loanPayBack:'Pay back',loanPaidBack:'Paid back',loanPayCat:'Pay back from a category (counts as spending)',loanPayNoSpend:'Pay back without counting it as spending',
@@ -1102,6 +1107,7 @@ function groupInfo0(rs){
     const k=r.ref.split('-')[1];
     if(k==='F'){
       const lend=rs.find(x=>x.type==='transfer'), other=rs.find(x=>x!==lend)||{};
+      if(!lend&&rs.every(x=>x.type==='expense'&&x.acc===LOAN_ACC)) return {k:'k-sav',label:'🎯 '+t('loanUsedSavings')+(r.note?' · '+r.note:''),amt:-tot,cls:'neg',lines:rs.map(x=>envName(x.env)+' '+fmt(x.amount))};
       if(lend&&lend.acc2===LOAN_ACC){ const to=lend.env2?(lend.env2==='@p'?'':lend.env2):rf(other), from=!rf(lend)&&isSav(lend.acc)?'@sav':rf(lend);
         return {k:'k-mv',label:`🔀 ${fundName(from)} → ${fundName(to)}`,amt:lend.amount,lines:[accName(lend.acc)+(lend.env?' · '+t('loanSpentOn')+' '+envName(lend.env):'')].concat(lend.note?[lend.note]:[])}; }
       return {k:other.type==='expense'?'k-exp':'k-mv',label:`💸 ${t('loanPaidBack')} → ${fundName(lend&&!rf(lend)&&isSav(lend.acc2)?'@sav':rf(lend||{}))}`,amt:-(lend?lend.amount:0),cls:'neg',
@@ -1310,6 +1316,7 @@ function loanItems(){
       if(r.type==='transfer'&&r.acc2===LOAN_ACC){ it.out+=r.amount; it.fund=rf(r); it.src=r.acc; if(!it.name) it.name=r.note; if(r.date<it.date) it.date=r.date;
         if(r.env) it.cat=r.env; if(r.env2){ it.to=r.env2==='@p'?'':r.env2; it.toSet=true; } }
       else if(r.type==='transfer'&&r.acc===LOAN_ACC) it.back+=r.amount;
+      else if(r.type==='expense'&&r.acc===LOAN_ACC) it.back+=r.amount;   // not paid back: taken from a savings goal
       else if(r.type==='adjust'&&r.amount>0&&!it.toSet){ it.to=rf(r); it.dst=r.acc; it.toSet=true; }
       return; }
     if(k==='B'){
@@ -1391,12 +1398,14 @@ function openLoanClose(id){
     LN.mode=LN.mode||'cat';
     const WT=loanWallets(f), WF=lenderKey(x)==='@sav'?savWallets():loanWallets(x.fund);
     sheet(`🔀 ${esc(fundName(lenderKey(x)))} → ${esc(fundName(f))}`,`<div class="card"><div class="row"><div class="grow muted">${t('loanLeft')}</div><span class="amt">${fmt(x.left)}</span></div></div>
-      <div class="pick" style="flex-direction:column;align-items:stretch">${[['cat','💸 '+t('loanPayCat')],['back','↩ '+t('loanPayNoSpend')]].map(([v,l])=>`<button type="button" class="${LN.mode===v?'on':''}" onclick="LN.mode='${v}';KEEPX=CALC.expr;openLoanClose('${id}')">${l}</button>`).join('')}</div>`+
-      calcHtml(x.left)+`<div class="lbl">${t('loanPaidFrom')} (${esc(fundName(f))})</div>${walletPick('lcFrom',x.dst||(f?(WT.find(a=>a.fund===f)||WT[0]||{}).id:(WT.some(a=>a.id===lastAcc)?lastAcc:'bank')),WT)}
+      <div class="pick" style="flex-direction:column;align-items:stretch">${[['cat','💸 '+t('loanPayCat')],['back','↩ '+t('loanPayNoSpend')]].concat(lenderKey(x)==='@sav'?[['goal','🎯 '+t('loanUseGoal')]]:[]).map(([v,l])=>`<button type="button" class="${LN.mode===v?'on':''}" onclick="LN.mode='${v}';KEEPX=CALC.expr;openLoanClose('${id}')">${l}</button>`).join('')}</div>`+
+      calcHtml(x.left)+(LN.mode==='goal'?`<div class="f"><label>${t('loanWhichGoal')}</label><select id="lcGoal"><option value="@eq">⚖️ ${t('equalParts')}</option>${acts(D.goals).map(g=>`<option value="g:${g.id}">${esc(em(g)+' '+nm(g))} · ${fmtK(balances().env['g:'+g.id]||0)}</option>`).join('')}</select></div>
+        <div class="muted" style="margin:-4px 2px 8px">${t('loanUseGoalNote')}</div><div class="f"><input id="lcDate" type="date" value="${today()}"></div>
+        <button class="btn block" style="background:#2563eb" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml():`<div class="lbl">${t('loanPaidFrom')} (${esc(fundName(f))})</div>${walletPick('lcFrom',x.dst||(f?(WT.find(a=>a.fund===f)||WT[0]||{}).id:(WT.some(a=>a.id===lastAcc)?lastAcc:'bank')),WT)}
       <div class="lbl">${t('loanReturnInto')} (${esc(fundName(lenderKey(x)))})</div>${walletPick('lcAcc',x.src,WF)}`+
       (LN.mode==='cat'?(f&&!cats(f).length?'':`<div class="f"><label>${t('category')}</label><select id="lcCat">${envOptions(x.cat||(f?'':'c:food'),{catsOnly:true,fund:f})}</select></div><div class="muted" style="margin:-4px 2px 8px">${t('loanSettleNote')}</div>`):'')+
       `<div class="f"><input id="lcDate" type="date" value="${today()}"></div>
-      <button class="btn block" style="background:#0891b2" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml());
+      <button class="btn block" style="background:#0891b2" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml()));
     return;
   }
   const opts=x.kind==='L'?[['back','↩ '+t('loanRepaidLong')],['cat','🧾 '+t('loanWriteOff')]]:x.kind==='B'?[['cat','💸 '+t('loanPayCat')],['back','↩ '+t('loanPayNoSpend')]]:[['cat','🧾 '+t('loanSettleLong')],['back','↩ '+t('loanReturned')]];
@@ -1414,6 +1423,10 @@ function openLoanClose(id){
 function saveLoanClose(){
   const x=LN, a=Math.min(calcVal(),x.left); if(!a) return;
   const date=$('lcDate').value||today(), ref=`loan-${x.kind}-${x.id}-${uid().slice(-5)}`, grp=uid();
+  if(x.kind==='F'&&x.mode==='goal'){
+    const g=$('lcGoal').value, parts=g==='@eq'?equalDraw(a):[{env:g,amount:a}], note=(x.cat?envName(x.cat)+' · ':'')+t('loanNotRepaid');
+    commit(parts.filter(p=>p.amount>0).map(p=>row({type:'expense',amount:p.amount,acc:LOAN_ACC,env:p.env,date,grp,ref,note,fund:''})));
+    return; }
   if(x.kind==='F'){ const f=x.to||'', from=pickVal('lcFrom')||x.dst||'bank', into=pickVal('lcAcc')||x.src;
     const pay=x.mode==='back'?row({type:'adjust',amount:-a,acc:from,env:'',date,grp,ref,note:x.name,fund:f})
                              :row({type:'expense',amount:a,acc:from,env:$('lcCat')?$('lcCat').value:'',date,grp,ref,note:t('loanPaidBack')+' → '+nm(fundObj(x.fund)||{name_fr:t('personal'),name_en:t('personal')}),fund:f});
@@ -1785,21 +1798,22 @@ function transferSave(){
    ===================================================================== */
 const SC={sync:'#0891b2',wallets:'#0f766e',cats:'#d97706',goals:'#2563eb',sal:'#16a34a',irr:'#059669',roll:'#64748b',app:'#db2777',bak:'#475569'};
 function sec(title,col,inner){ return `<section class="sset" style="--c:${col}"><h2 class="sec">${title}</h2>${inner}</section>`; }
+let STAB=lsGet('bt_stab')||'bud';
 function vSettings(){
-  const S=D.settings; let h='';
-  h+=sec('☁ '+t('syncS'),SC.sync,`<div class="card" id="syncBox"><div id="syncState">${syncStateHtml()}</div>
+  const S=D.settings; let h=''; const G={bud:'',sav:'',funds:'',app:''};
+  G.app+=sec('☁ '+t('syncS'),SC.sync,`<div class="card" id="syncBox"><div id="syncState">${syncStateHtml()}</div>
     ${CONN?`<button class="btn sm sec" onclick="copyConnLink()">🔗 ${t('copyLink')}</button> <button class="btn ghost sm" onclick="disconnectSheet()">${t('disconnect')}</button><div class="muted" style="margin-top:6px">${t('linkHint')}</div>`:
     `<div class="f" style="margin-top:10px"><label>${t('apiUrl')}</label><input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
      <div class="f"><label>${t('token')}</label><input id="cTok" autocomplete="off"></div>
      <button class="btn sm" onclick="connectSheet()">${t('connect')}</button> <span id="cMsg" class="muted"></span>`}</div>`);
   // wallets
-  h+=sec('👛 '+t('accountsS'),SC.wallets,`<div class="igrid">`+D.accounts.filter(a=>a.spend!=='@loans').sort(byOrder).map(a=>edItem('Accounts',a)).join('')+
+  G.bud+=sec('👛 '+t('accountsS'),SC.wallets,`<div class="igrid">`+D.accounts.filter(a=>a.spend!=='@loans').sort(byOrder).map(a=>edItem('Accounts',a)).join('')+
     `<button class="additem" onclick="addItem('Accounts')">+ ${t('add')}</button></div>`);
   // personal categories
-  h+=sec('🏷️ '+t('categories'),SC.cats,`<div class="igrid">`+D.categories.filter(c=>!c.fund).sort(byOrder).map(c=>edItem('Categories',c)).join('')+
+  G.bud+=sec('🏷️ '+t('categories'),SC.cats,`<div class="igrid">`+D.categories.filter(c=>!c.fund).sort(byOrder).map(c=>edItem('Categories',c)).join('')+
     `<button class="additem" onclick="addItem('Categories')">+ ${t('add')}</button></div>`);
   // goals
-  h+=sec('🎯 '+t('goalsS'),SC.goals,`<div class="igrid">`+D.goals.slice().sort(byOrder).map(g=>edItem('Goals',g)).join('')+
+  G.sav+=sec('🎯 '+t('goalsS'),SC.goals,`<div class="igrid">`+D.goals.slice().sort(byOrder).map(g=>edItem('Goals',g)).join('')+
     `<button class="additem" onclick="addItem('Goals')">+ ${t('add')}</button></div>`);
   // salaries
   let sal='';
@@ -1813,11 +1827,11 @@ function vSettings(){
       <div class="sum"><span>${t('total')} / ${t('remaining')}</span><span>${fmt(tot)} / ${fmt(num(s.amount)-tot)}</span></div>
       <button class="btn sm" style="background:${SC.sal}" onclick="salSave(${si})">${t('save')}</button></div>`;
   });
-  h+=sec('💼 '+t('salaries'),SC.sal,sal);
+  G.bud+=sec('💼 '+t('salaries'),SC.sal,sal);
   // additional income rule + saving split
   const R=S.irregular||{};
   const gOpt=(sel,kindGoal)=>`<option value="">${t('none')}</option>`+acts(D.goals).filter(g=>!kindGoal||g.kind==='goal').map(g=>`<option value="${g.id}" ${g.id===sel?'selected':''}>${esc(em(g)+' '+nm(g))}</option>`).join('');
-  h+=sec('💰 '+t('irregRule'),SC.irr,`<div class="card"><div class="muted" style="margin-bottom:8px">${esc(irregText())}</div><div class="edS">
+  G.sav+=sec('💰 '+t('irregRule'),SC.irr,`<div class="card"><div class="muted" style="margin-bottom:8px">${esc(irregText())}</div><div class="edS">
     <div><label class="muted">${t('threshold')}</label><input id="irTh" inputmode="numeric" value="${fmtIn(R.threshold)}" oninput="this.value=fmtIn(num(this.value))"></div>
     <div><label class="muted">${t('savingsPct')}</label><input id="irPct" type="number" min="0" max="100" value="${num(R.savingsPct)}"></div></div>
     <div class="lbl" style="margin-top:8px">${t('personalCats')}</div><div class="chips" style="margin-bottom:8px">${cats().map(c=>`<label class="check" style="margin:2px 6px 2px 0;font-size:13px"><input type="checkbox" class="irP" value="${c.id}" ${(R.personal||[]).includes(c.id)?'checked':''}> ${esc(em(c)+' '+nm(c))}</label>`).join('')}</div>
@@ -1841,25 +1855,26 @@ function vSettings(){
         plan.map((l,li)=>`<div class="line"><span class="lab">${esc(envName(l.env))}</span><input inputmode="numeric" data-l="${li}" value="${fmtIn(l.amount)}" oninput="this.value=fmtIn(num(this.value))"></div>`).join('')+
         `<div class="sum"><span>${t('total')}</span><span>${fmt(tot)}</span></div><button class="btn sm" style="background:${f.color}" onclick="planSave('${f.id}')">${t('save')}</button></div>`;
     }
-    h+=sec(esc(em(f)+' '+nm(f))+(f.active===false?` <span class="chip">${t('hiddenItems')}</span>`:''),f.color,inner);
+    G.funds+=sec(esc(em(f)+' '+nm(f))+(f.active===false?` <span class="chip">${t('hiddenItems')}</span>`:''),f.color,inner);
   });
-  h+=`<button class="additem" style="width:100%;margin-top:12px;--c:#0e7490" onclick="addFund()">+ ${t('addFund')}</button>`;
+  G.funds+=`<button class="additem" style="width:100%;margin-top:12px;--c:#0e7490" onclick="addFund()">+ ${t('addFund')}</button>`;
   // rollover
   const RO=S.rollover||{sources:[],targets:[]};
-  h+=sec('🔁 '+t('rolloverRule'),SC.roll,`<div class="card"><div class="lbl">${t('sources')}</div><div style="margin:0 0 8px">`+
+  G.sav+=sec('🔁 '+t('rolloverRule'),SC.roll,`<div class="card"><div class="lbl">${t('sources')}</div><div style="margin:0 0 8px">`+
     acts(D.goals).map(g=>`<label class="check" style="display:inline-flex;margin:2px 10px 2px 0;font-size:13px"><input type="checkbox" class="roS" value="${g.id}" ${(RO.sources||[]).includes(g.id)?'checked':''}> ${esc(em(g)+' '+nm(g))}</label>`).join('')+`</div>
     <div class="lbl">${t('targets')}</div>`+
     (RO.targets||[]).map(tg=>`<div class="edS roT" style="margin-bottom:6px"><select class="roG" style="border:1px solid var(--line);border-radius:9px;padding:7px">${gOpt(tg.goal)}</select><input class="roP" type="number" value="${num(tg.pct)}" placeholder="%">
       <div style="grid-column:1/-1"><label class="muted">${t('fallback')}</label><select class="roF" style="width:100%;border:1px solid var(--line);border-radius:9px;padding:7px">${gOpt(tg.fallback)}</select></div></div>`).join('')+
     `<button class="btn ghost sm" onclick="roAdd()">${t('addLine')}</button> <button class="btn sm" style="background:${SC.roll}" onclick="roSave()">${t('save')}</button></div>`);
   // appearance + backup
-  h+=sec('🎨 '+t('appearance'),SC.app,`<div class="card"><div class="lbl">${t('lang')}</div><div class="chips" style="margin-bottom:10px"><button class="${LANG==='fr'?'on':''}" onclick="LANG='fr';lsSet('bt_lang','fr');render()">Français</button><button class="${LANG==='en'?'on':''}" onclick="LANG='en';lsSet('bt_lang','en');render()">English</button></div>
+  G.app+=sec('🎨 '+t('appearance'),SC.app,`<div class="card"><div class="lbl">${t('lang')}</div><div class="chips" style="margin-bottom:10px"><button class="${LANG==='fr'?'on':''}" onclick="LANG='fr';lsSet('bt_lang','fr');render()">Français</button><button class="${LANG==='en'?'on':''}" onclick="LANG='en';lsSet('bt_lang','en');render()">English</button></div>
     <div class="lbl">${t('bgS')}</div><div class="bgprev"></div>
     <label class="btn sm" style="display:inline-block;background:${SC.app}">${t('bgChoose')}<input type="file" accept="image/*" style="display:none" onchange="pickBg(this)"></label>
     <button class="btn ghost sm" onclick="resetBg()">${t('bgReset')}</button></div>`);
-  h+=sec('💾 '+t('backup'),SC.bak,`<div class="card"><button class="btn sm sec" onclick="exportBackup()">⬇ ${t('exportB')}</button>
+  G.app+=sec('💾 '+t('backup'),SC.bak,`<div class="card"><button class="btn sm sec" onclick="exportBackup()">⬇ ${t('exportB')}</button>
     <label class="btn sm sec" style="display:inline-block">⬆ ${t('importB')}<input type="file" accept="application/json,.json" style="display:none" onchange="importBackup(this)"></label></div>`);
-  return h;
+  const TABS=[['bud','💼 '+t('tabBudget')],['sav','🎯 '+t('tabSavings')],['funds','🧭 '+t('fundsS')],['app','⚙️ '+t('tabApp')]];
+  return `<div class="stabs">${TABS.map(([k,l])=>`<button class="${STAB===k?'on':''}" onclick="STAB='${k}';lsSet('bt_stab','${k}');render();window.scrollTo(0,0)">${l}</button>`).join('')}</div>`+G[STAB];
 }
 /** Is this account / category / goal used anywhere? (then it can only be hidden, not deleted) */
 function isUsed(table,id){
