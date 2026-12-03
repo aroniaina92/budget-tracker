@@ -264,7 +264,7 @@ const TX = {
   withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',overspentNote:'dépassement (emprunté)',overspentS:'Dépassement',overspentSub:'Dépensé au-delà du budget — à compenser',cover:'Compenser',
   coverFromBudget:'Prendre sur un autre budget',coverNewMoney:'Avec de l\'argent nouveau (revenu reçu)',coverWhich:'Budget qui compense',coverNote:'Ce budget diminue de ce montant.',
   coverNewNote:'À utiliser quand un nouveau revenu couvre ce dépassement.',noBudgetLeft:'Aucun autre budget n\'a de reste : le dépassement reste en emprunt jusqu\'au mois prochain ou un nouveau revenu.',
-  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
+  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',mrReset:'Remettre',mrResetNow:'Remettre les budgets maintenant',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
   mrIntro:'Cochez les budgets à remettre à leur montant mensuel. Les non cochés gardent leur reste + le montant mensuel (dépenses pas encore terminées).',
   mrUnticked:'Non coché : reste + montant mensuel.',mrLeftover:'Reste des budgets remis à zéro',mrHaveQ:'Avez-vous vraiment encore ces {x} dans vos portefeuilles ?',
   mrHaveYes:'Oui : le mettre dans l\'épargne',mrHaveNo:'Non (dépenses non notées) : remettre à zéro sans répartir',mrToSavings:'{x} iront dans l\'épargne',
@@ -342,7 +342,7 @@ const TX = {
   withdrawGoal:'Use savings',advanced:'Advanced options',overspentNote:'overspent (borrowed)',overspentS:'Overspent',overspentSub:'Spent beyond the budget — to cover',cover:'Cover',
   coverFromBudget:'Take it from another budget',coverNewMoney:'With new money (income received)',coverWhich:'Budget that covers it',coverNote:'That budget goes down by this amount.',
   coverNewNote:'Use this when new income covers the overspending.',noBudgetLeft:'No other budget has money left: the overspending stays borrowed until next month or new income.',
-  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
+  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',mrReset:'Reset',mrResetNow:'Reset budgets now',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
   mrIntro:'Tick the budgets to reset to their monthly amount. Unticked ones keep what is left + the monthly amount (spending not finished yet).',
   mrUnticked:'Unticked: left + monthly amount.',mrLeftover:'Left over from the reset budgets',mrHaveQ:'Do you really still have this {x} in your wallets?',
   mrHaveYes:'Yes: put it into savings',mrHaveNo:'No (unrecorded spending): reset without sharing it',mrToSavings:'{x} will go into savings',
@@ -1040,7 +1040,7 @@ function vHome(){
   const negW=W.filter(a=>(B.acc[a.id]||0)<0);
   if(negW.length) h+=`<div class="card" style="border-left:4px solid var(--over)"><span class="muted">ℹ️ ${t('negWallet').replace('{w}',negW.map(a=>em(a)+' '+nm(a)).join(', '))}</span></div>`;
   const ps=periodStart(''), spP=spentSince(''), tick=Math.min(1,((new Date(today())-new Date(ps))/86400000+1)/30.44);
-  h+=`<h2 class="sec s-bud">${t('budgets')}<span class="tot">${t('left')} ${fmt(totB)}</span></h2><div class="row" style="margin:-4px 2px 8px"><div class="grow muted">${t('sinceDate2').replace('{d}',dateLabel(ps))}</div><button class="btn sm" style="background:#d97706" onclick="openExpense('','',true)">🧾 ${t('addExpense')}</button></div><div class="tiles">`+
+  h+=`<h2 class="sec s-bud">${t('budgets')}<span class="tot">${t('left')} ${fmt(totB)}</span></h2><div class="row" style="margin:-4px 2px 8px"><div class="grow muted">${t('sinceDate2').replace('{d}',dateLabel(ps))}</div><button class="btn sm sec" onclick="openMonthReset()">🗓️ ${t('mrReset')}</button><button class="btn sm" style="background:#d97706" onclick="openExpense('','',true)">🧾 ${t('addExpense')}</button></div><div class="tiles">`+
     pc.map(c=>budgetTile('c:'+c.id,c,B,spP,'s-bud','',tick)).join('')+`</div>
     <div class="legend2"><span><i style="background:#16a34a"></i>${t('lgUnder')}</span><span><i style="background:var(--over)"></i>${t('lgOver')}</span><span><i style="background:var(--warn)"></i>${t('lgBad')}</span><span><i style="background:var(--ink);width:3px"></i>${t('lgTick')}</span></div>`;
   // Reserves
@@ -1556,7 +1556,7 @@ function monthRender(){
   sheet('🗓️ '+t('mrTitle')+' · '+monthLabel(m),h);
 }
 function saveMonthReset(){
-  const S=D.settings, date=today(), grp=uid(), ref='month-'+monthOf(date), rows=[], b={date,grp,ref};
+  const S=D.settings, date=today(), grp=uid(), ref='month-'+monthOf(date)+'-'+uid().slice(-6), rows=[], b={date,grp,ref};
   const src=MR.list.filter(x=>x.on&&x.left>0).map(x=>({env:x.env,amount:x.left}));
   if(MR.have&&src.length){
     const tot=src.reduce((s,x)=>s+x.amount,0), dst=MR.need?byNeed(tot,date,balances().env):equalGoals(tot,date);
@@ -1945,7 +1945,7 @@ function vSettings(){
   const MB=S.monthlyBudget||{}, mbTot=cats().reduce((a,c)=>a+num(MB[c.id]),0);
   G.bud+=sec('📅 '+t('monthlyBudgetS'),SC.cats,`<div class="card" id="mbEdit"><div class="muted" style="margin-bottom:6px">${t('monthlyBudgetHint')}</div>`+
     cats().map(c=>`<div class="line"><span class="lab">${esc(em(c)+' '+nm(c))}</span><input inputmode="numeric" data-c="${c.id}" value="${fmtIn(MB[c.id])}" placeholder="0" oninput="this.value=fmtIn(num(this.value))"></div>`).join('')+
-    `<div class="sum"><span>${t('total')}</span><span>${fmt(mbTot)}</span></div><button class="btn sm" style="background:${SC.cats}" onclick="mbSave()">${t('save')}</button></div>`);
+    `<div class="sum"><span>${t('total')}</span><span>${fmt(mbTot)}</span></div><button class="btn sm" style="background:${SC.cats}" onclick="mbSave()">${t('save')}</button> <button class="btn sm sec" onclick="mbSave();openMonthReset()">🗓️ ${t('mrResetNow')}</button></div>`);
   G.bud+=sec('🏷️ '+t('categories'),SC.cats,`<div class="igrid">`+D.categories.filter(c=>!c.fund).sort(byOrder).map(c=>edItem('Categories',c)).join('')+
     `<button class="additem" onclick="addItem('Categories')">+ ${t('add')}</button></div>`);
   // goals
