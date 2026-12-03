@@ -86,7 +86,7 @@ The *Savings wallet* box and *Belongs to* (fund) choice appear only on new walle
 
 **Back**: the phone's back button (or ← at the top) closes the open form, then goes back page by page to Home; back on Home leaves the app.
 
-**Budgets are not tied to wallets.** A salary sets the budget amounts; you only tap the wallet where the money arrived (no default) so the app knows where it is.
+**Budgets are monthly and not tied to wallets.** Each category has a monthly amount (Settings › Budget › 📅 Monthly budget per category), the same every month whether a salary has arrived or not. A salary only adds money to the wallet you tap (plus its savings part into the goals).
 Any expense can be paid from any wallet. If budgets add up to more than the money in your everyday wallets (savings excluded), Home shows a warning.
 A wallet below 0 just means a withdrawal or transfer was not recorded (e.g. Bank → Cash): record the transfer or adjust the wallet; budgets are not affected.
 
@@ -98,16 +98,18 @@ A wallet below 0 just means a withdrawal or transfer was not recorded (e.g. Bank
 - **📥 Borrowed from someone**: comes into a wallet (not income); *Pay back* from a category (counted as spending) or without counting it.
   Any wallet can be used — everyday, savings, Field work, ZA SpaFi, PhD defense. Open items are listed on Home (amounts out / to pay back). Money lent from a savings wallet still counts for the goals while it is out.
 
-**Budgets are a plan, wallets are the real money.** Each budget is the amount set for the month; remaining = budget − spent since the last salary. Goals hold the money that is in the savings wallets.
+**Budgets are a plan, wallets are the real money.** Each budget is the amount set for the month; remaining = budget − spent since the monthly set-up. Goals hold the money that is in the savings wallets.
 
-Default salary splits — Salary 1: rent 920 000, JIRAMA 250 000, SecretarIA 94 000, SecretarIAroo 94 000, Netflix 20 000, fuel 60 000, God's work 62 000 ·
-Salary 2: food 920 000, home maintenance 100 000, laundry 60 000, transport 50 000, God's work 394 000, Land 380 000, Health 190 000, Urgency 190 000.
+Default monthly budgets: rent 920 000, JIRAMA 250 000, SecretarIA 94 000, SecretarIAroo 94 000, Netflix 20 000, fuel 60 000, food 920 000, home maintenance 100 000, laundry 60 000, transport 50 000, God's work 456 000 ·
+Salary 2 savings part: Land 380 000, Health 190 000, Urgency 190 000.
 Goal targets: Urgency 5 000 000 · Health 1 000 000 · Land 50 000 000 · January vacation 2 000 000 · July vacation 5 000 000 · Ohanna 2028 fees 1 250 000 · Car repair 2 000 000.
 Everything can be changed in ⚙ Settings.
 
 | Entry | Effect |
 |---|---|
-| **Salary 1 / 2** | Each month the home screen asks whether it is available. *Yes* → amount and the wallet where it arrived → **for the first salary of the month: Leftover budget**: what is left of last month's budgets; ticked ones are either added to the same budget this month (e.g. Fuel 60 000 + 15 000 left = 75 000), put into savings (equal parts or by need, taken from a wallet you choose and moved to the savings wallet) or moved to another budget; unticked ones restart from 0 (the money stays in your wallets) → each budget line confirmed one by one with its default amount → summary. This starts the new budget month. A salary cannot be recorded twice for the same month. |
+| **Salary 1 / 2** | Each month the home screen asks whether it is available. *Yes* → amount and the wallet where it arrived → savings lines (goals) confirmed one by one → summary. A salary cannot be recorded twice for the same month. |
+| **🗓️ Monthly budgets** | At the start of each month the home screen shows *Set up*. Tick the budgets to reset to their monthly amount; unticked ones (spending not finished) get what is left + the monthly amount. If the ticked budgets have money left, the app asks whether you really still have it in your wallets: *Yes* → it goes into savings (equal parts or by need, moved from a wallet you choose to the savings wallet); *No* (unrecorded spending) → reset without sharing it. |
+| **⚠️ Overspending** | Spending more than what is left in a budget: the budget stops at 0 and the extra is recorded as borrowed in 🤝 Loans & advances (*Overspent · Fuel*). *Cover* → take it from another budget that still has money (that budget goes down) or with new money when income arrives. If nothing can cover it, it stays there as money to pay back. Deleting the overspending expense removes its borrowed part too. If you delete an earlier expense or raise the budget afterwards, the category gets money back but the borrowed amount stays: tap *Cover* and take it from the same category (listed first). |
 | **Additional income** | *Default split*: ≤ 200 000 Ar shared equally between the goals not yet reached; above, 70 % shared equally between goals and 30 % equally between Aroo, Ohanna and Cece personal use; rounding remainders to Land. Or *Into one budget / goal*. |
 | **Saving** | From wallet money (or a budget) into goals: equal parts by default, or by need. |
 | **Expense** | Keypad (12 000 + 3 000 works), tap a category = saved. 🚨 Urgency and 🩺 Health can be spent directly. Expenses are added with the 🧾 Add expense buttons (or + › Expense). |
