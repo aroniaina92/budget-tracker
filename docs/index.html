@@ -258,7 +258,7 @@ const TX = {
   transferSub:'Entre portefeuilles (+ frais)',moveSub:'D\'un budget à un autre',
   amount:'Montant',account:'Portefeuille',date:'Date',note:'Note (facultatif)',category:'Catégorie',save:'Enregistrer',
   saved:'Enregistré',undo:'Annuler',deleted:'Supprimé',tapCat:'Touchez une catégorie pour enregistrer',
-  withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',loanSpentOn:'Dépensé pour',loanBetween:'Emprunt entre fonds',loanBetweenLong:'Emprunter entre fonds (ex. Terrain → Personnel)',loanFromFund:'Emprunté au fonds',loanToFund:'Pour',
+  withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',savingsFund:'Épargne',loanSpentOn:'Dépensé pour',loanBetween:'Emprunt entre fonds',loanBetweenLong:'Emprunter entre fonds (ex. Terrain → Personnel)',loanFromFund:'Emprunté au fonds',loanToFund:'Pour',
   loanTakenFrom:'Pris dans le portefeuille',loanPutInto:'Mis dans le portefeuille',loanReturnInto:'Rendu dans le portefeuille',
   loanBetweenNote:'L\'argent sort du portefeuille du fonds prêteur, qui le garde dans son total jusqu\'au remboursement. Au remboursement, il compte comme dépense de la catégorie choisie ici (modifiable).',loanBorrowLong:'Emprunté à quelqu\'un (à rembourser plus tard)',loanBorrowed:'Emprunté',loanFromWho:'À qui ?',
   loanPayBack:'Rembourser',loanPaidBack:'Remboursé',loanPayCat:'Rembourser depuis une catégorie (compte comme dépense)',loanPayNoSpend:'Rembourser sans le compter comme dépense',
@@ -326,7 +326,7 @@ const TX = {
   transferSub:'Between wallets (+ fees)',moveSub:'From one budget to another',
   amount:'Amount',account:'Wallet',date:'Date',note:'Note (optional)',category:'Category',save:'Save',
   saved:'Saved',undo:'Undo',deleted:'Deleted',tapCat:'Tap a category to save',
-  withdrawGoal:'Use savings',advanced:'Advanced options',loanSpentOn:'Spent on',loanBetween:'Borrowed between funds',loanBetweenLong:'Borrow between funds (e.g. Field work → Personal)',loanFromFund:'Borrowed from fund',loanToFund:'For',
+  withdrawGoal:'Use savings',advanced:'Advanced options',savingsFund:'Savings',loanSpentOn:'Spent on',loanBetween:'Borrowed between funds',loanBetweenLong:'Borrow between funds (e.g. Field work → Personal)',loanFromFund:'Borrowed from fund',loanToFund:'For',
   loanTakenFrom:'Taken from wallet',loanPutInto:'Put into wallet',loanReturnInto:'Returned into wallet',
   loanBetweenNote:'The money leaves the lending fund\'s wallet; that fund keeps it in its total until it is paid back. When paid back, it counts as spending of the category chosen here (can be changed).',loanBorrowLong:'Borrowed from someone (to pay back later)',loanBorrowed:'Borrowed',loanFromWho:'From whom?',
   loanPayBack:'Pay back',loanPaidBack:'Paid back',loanPayCat:'Pay back from a category (counts as spending)',loanPayNoSpend:'Pay back without counting it as spending',
@@ -620,8 +620,8 @@ function savWallets(){ return acts(D.accounts).filter(a=>isTrue(a.savings)&&!a.f
 function fundWallets(f){ return f?acts(D.accounts).filter(a=>!a.spend&&(!a.fund||a.fund===f)):wallets(); } // shared + the fund's own wallets
 function funds(){ return (D.settings.funds||[]).filter(f=>f.active!==false); }
 function fundObj(f){ return (D.settings.funds||[]).find(x=>x.id===f); }
-function fundName(f){ const o=fundObj(f); return f&&o?(em(o)+' '+nm(o)).trim():'👤 '+t('personal'); }
-function fundColor(f){ const o=fundObj(f); return o&&o.color||'#0f766e'; }
+function fundName(f){ if(f==='@sav') return '🎯 '+t('savingsFund'); const o=fundObj(f); return f&&o?(em(o)+' '+nm(o)).trim():'👤 '+t('personal'); }
+function fundColor(f){ if(f==='@sav') return '#2563eb'; const o=fundObj(f); return o&&o.color||'#0f766e'; }
 function rf(r){ return r.fund||''; }
 function cats(fund){ return acts(D.categories).filter(c=>(c.fund||'')===(fund||'')); }
 function envFund(e){ const o=envObj(e); return e&&e.startsWith('c:')&&o?(o.fund||''):''; }
@@ -1102,9 +1102,9 @@ function groupInfo0(rs){
     const k=r.ref.split('-')[1];
     if(k==='F'){
       const lend=rs.find(x=>x.type==='transfer'), other=rs.find(x=>x!==lend)||{};
-      if(lend&&lend.acc2===LOAN_ACC){ const to=lend.env2?(lend.env2==='@p'?'':lend.env2):rf(other);
-        return {k:'k-mv',label:`🔀 ${fundName(rf(lend))} → ${fundName(to)}`,amt:lend.amount,lines:[accName(lend.acc)+(lend.env?' · '+t('loanSpentOn')+' '+envName(lend.env):'')].concat(lend.note?[lend.note]:[])}; }
-      return {k:other.type==='expense'?'k-exp':'k-mv',label:`💸 ${t('loanPaidBack')} → ${fundName(rf(lend||{}))}`,amt:-(lend?lend.amount:0),cls:'neg',
+      if(lend&&lend.acc2===LOAN_ACC){ const to=lend.env2?(lend.env2==='@p'?'':lend.env2):rf(other), from=!rf(lend)&&isSav(lend.acc)?'@sav':rf(lend);
+        return {k:'k-mv',label:`🔀 ${fundName(from)} → ${fundName(to)}`,amt:lend.amount,lines:[accName(lend.acc)+(lend.env?' · '+t('loanSpentOn')+' '+envName(lend.env):'')].concat(lend.note?[lend.note]:[])}; }
+      return {k:other.type==='expense'?'k-exp':'k-mv',label:`💸 ${t('loanPaidBack')} → ${fundName(lend&&!rf(lend)&&isSav(lend.acc2)?'@sav':rf(lend||{}))}`,amt:-(lend?lend.amount:0),cls:'neg',
         lines:[other.type==='expense'?envLabel(other.env,rf(other))+' '+fmt(other.amount):t('loanPayNoSpend'),`${accName(other.acc)} → ${accName(lend?lend.acc2:'')}`]};
     }
     if(k==='B'){
@@ -1322,6 +1322,7 @@ function loanItems(){
   return Object.values(m).map(x=>Object.assign(x,{left:Math.round(x.out-x.back)})).sort((a,b)=>a.date.localeCompare(b.date));
 }
 /** Personal savings that are lent out still belong to the goals (they come back). */
+function lenderKey(x){ return !x.fund&&isSav(x.src)?'@sav':x.fund; }
 function savLentOut(){ return loanItems().filter(x=>!x.fund&&x.kind!=='B'&&x.left>0&&isSav(x.src)).reduce((s,x)=>s+x.left,0); }
 /** Wallets a fund's money can be taken from / returned to. */
 function loanWallets(fund){ return fund?fundWallets(fund):wallets().concat(savWallets()); }
@@ -1329,7 +1330,7 @@ function loanSection(){
   const L=loanItems().filter(x=>x.left>0); if(!L.length) return '';
   const out=L.filter(x=>x.kind==='L'||x.kind==='A').reduce((s,x)=>s+x.left,0), owed=L.filter(x=>x.kind==='B'||x.kind==='F').reduce((s,x)=>s+x.left,0);
   return `<h2 class="sec" style="--c:#0891b2;color:#0891b2"><span style="width:10px;height:10px;border-radius:3px;background:#0891b2"></span>🤝 ${t('loanS')}<span class="tot" style="text-align:right">${out?`${t('loanOut')} ${fmt(out)}`:''}${out&&owed?'<br>':''}${owed?`<span class="neg">${t('loanOwed')} ${fmt(owed)}</span>`:''}</span></h2>
-    <div class="fundcard" style="--c:#0891b2">`+L.map(x=>`<div class="loanrow"><div class="grow"><b>${x.kind==='F'?`🔀 ${esc(fundName(x.fund))} → ${esc(fundName(x.to))}`:`${x.fund?`<span class="ftag" style="background:${fundColor(x.fund)}">${esc(nm(fundObj(x.fund)))}</span>`:''}${x.kind==='L'?'🤝':x.kind==='B'?'📥':'🧾'} ${esc(x.name||'—')}`}</b>
+    <div class="fundcard" style="--c:#0891b2">`+L.map(x=>`<div class="loanrow"><div class="grow"><b>${x.kind==='F'?`🔀 ${esc(fundName(lenderKey(x)))} → ${esc(fundName(x.to))}`:`${x.fund?`<span class="ftag" style="background:${fundColor(x.fund)}">${esc(nm(fundObj(x.fund)))}</span>`:''}${x.kind==='L'?'🤝':x.kind==='B'?'📥':'🧾'} ${esc(x.name||'—')}`}</b>
       <div class="muted">${x.kind==='F'?(x.cat?esc(envName(x.cat))+' · ':'')+(x.name?esc(x.name)+' · ':'')+t('loanBetween'):x.kind==='L'?t('loanLent'):x.kind==='B'?t('loanBorrowed'):t('loanAdv')} · ${esc(accName(x.src))} · ${dateLabel(x.date)}${x.back?' · '+t('loanBack')+' '+fmt(x.back):''}</div></div>
       <span class="amt ${x.kind==='B'||x.kind==='F'?'neg':''}">${fmt(x.left)}</span><button class="btn sm" style="background:#0891b2" onclick="openLoanClose('${x.id}')">${x.kind==='L'?t('loanRepaid'):x.kind==='B'||x.kind==='F'?t('loanPayBack'):t('loanSettle')}</button></div>`).join('')+`</div>`;
 }
@@ -1352,11 +1353,11 @@ function loanTypePick(kind){
   return `<div class="pick" style="flex-direction:column;align-items:stretch">${p('F','🔀 '+t('loanBetweenLong'))}${p('L','🤝 '+t('loanLentLong'))}${p('B','📥 '+t('loanBorrowLong'))}</div>`;
 }
 function openLoanF(){
-  const all=[''].concat(funds().map(f=>f.id));
+  const all=[''].concat(funds().map(f=>f.id)), lenders=['@sav'].concat(all);
   if(LF.from===LF.to) LF.to=all.find(f=>f!==LF.from);
-  const fp=(key,cur,excl)=>`<div class="pick fundpick">${all.filter(f=>f!==excl).map(f=>`<button type="button" class="${f===cur?'on':''}" style="--fc:${fundColor(f)}" onclick="KEEPX=CALC.expr;LF.${key}='${f}';openLoanF()">${esc(fundName(f))}</button>`).join('')}</div>`;
-  const WF=loanWallets(LF.from);
-  const FB=balances(null,LF.from), dFrom=(WF.slice().sort((x,y)=>(FB.acc[y.id]||0)-(FB.acc[x.id]||0))[0]||{}).id; // where that fund has the most money
+  const fp=(key,cur,excl)=>`<div class="pick fundpick">${(key==='from'?lenders:all).filter(f=>f!==excl).map(f=>`<button type="button" class="${f===cur?'on':''}" style="--fc:${fundColor(f)}" onclick="KEEPX=CALC.expr;LF.${key}='${f}';openLoanF()">${esc(fundName(f))}</button>`).join('')}</div>`;
+  const sav=LF.from==='@sav', WF=sav?savWallets():loanWallets(LF.from);
+  const FB=balances(null,sav?'':LF.from), dFrom=(WF.slice().sort((x,y)=>(FB.acc[y.id]||0)-(FB.acc[x.id]||0))[0]||{}).id; // where that fund has the most money
   const hasCats=!LF.to||cats(LF.to).length;
   sheet('🤝 '+t('loanS'),loanTypePick('F')+
     `<div class="lbl">${t('loanFromFund')}</div>${fp('from',LF.from,'')}
@@ -1372,7 +1373,8 @@ function saveLoanF(){
   if(!a||!wf){ $('lErr').textContent=t('amount')+' ?'; return; }
   const id=uid().slice(-8);
   // money leaves the lending fund's wallet (the fund still owns it); the spending is counted in the category when paid back
-  commit([row({type:'transfer',amount:a,acc:wf,acc2:LOAN_ACC,env:cat,env2:LF.to||'@p',date:$('lDate').value||today(),grp:uid(),ref:`loan-F-${id}-0`,note:$('lName').value.trim(),fund:LF.from})]);
+  // from savings: the money leaves the savings wallet but still counts for the goals until it is paid back
+  commit([row({type:'transfer',amount:a,acc:wf,acc2:LOAN_ACC,env:cat,env2:LF.to||'@p',date:$('lDate').value||today(),grp:uid(),ref:`loan-F-${id}-0`,note:$('lName').value.trim(),fund:LF.from==='@sav'?'':LF.from})]);
 }
 function saveLoan(kind,fund){
   const a=calcVal(), acc=pickVal('lAcc'), name=$('lName').value.trim();
@@ -1387,11 +1389,11 @@ function openLoanClose(id){
   LN=x; LN.mode=keepMode;
   if(x.kind==='F'){ const f=x.to||'';
     LN.mode=LN.mode||'cat';
-    const WT=loanWallets(f), WF=loanWallets(x.fund);
-    sheet(`🔀 ${esc(fundName(x.fund))} → ${esc(fundName(f))}`,`<div class="card"><div class="row"><div class="grow muted">${t('loanLeft')}</div><span class="amt">${fmt(x.left)}</span></div></div>
+    const WT=loanWallets(f), WF=lenderKey(x)==='@sav'?savWallets():loanWallets(x.fund);
+    sheet(`🔀 ${esc(fundName(lenderKey(x)))} → ${esc(fundName(f))}`,`<div class="card"><div class="row"><div class="grow muted">${t('loanLeft')}</div><span class="amt">${fmt(x.left)}</span></div></div>
       <div class="pick" style="flex-direction:column;align-items:stretch">${[['cat','💸 '+t('loanPayCat')],['back','↩ '+t('loanPayNoSpend')]].map(([v,l])=>`<button type="button" class="${LN.mode===v?'on':''}" onclick="LN.mode='${v}';KEEPX=CALC.expr;openLoanClose('${id}')">${l}</button>`).join('')}</div>`+
       calcHtml(x.left)+`<div class="lbl">${t('loanPaidFrom')} (${esc(fundName(f))})</div>${walletPick('lcFrom',x.dst||(f?(WT.find(a=>a.fund===f)||WT[0]||{}).id:(WT.some(a=>a.id===lastAcc)?lastAcc:'bank')),WT)}
-      <div class="lbl">${t('loanReturnInto')} (${esc(fundName(x.fund))})</div>${walletPick('lcAcc',x.src,WF)}`+
+      <div class="lbl">${t('loanReturnInto')} (${esc(fundName(lenderKey(x)))})</div>${walletPick('lcAcc',x.src,WF)}`+
       (LN.mode==='cat'?(f&&!cats(f).length?'':`<div class="f"><label>${t('category')}</label><select id="lcCat">${envOptions(x.cat||(f?'':'c:food'),{catsOnly:true,fund:f})}</select></div><div class="muted" style="margin:-4px 2px 8px">${t('loanSettleNote')}</div>`):'')+
       `<div class="f"><input id="lcDate" type="date" value="${today()}"></div>
       <button class="btn block" style="background:#0891b2" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml());
@@ -1829,7 +1831,8 @@ function vSettings(){
       ${f.cats?`<div class="lbl" style="margin-top:8px">${t('fundKind')}</div><select id="fK${fi}" style="width:100%;border:1px solid var(--line);border-radius:9px;padding:7px">
         <option value="mission" ${f.kind!=='event'?'selected':''}>🔄 ${t('kindMission')}</option><option value="event" ${f.kind==='event'?'selected':''}>📌 ${t('kindEvent')}</option></select>`:''}
       <label class="check"><input type="checkbox" id="fA${fi}" ${f.active!==false?'checked':''}> ${t('fundShown')}</label>
-      <button class="btn sm" style="margin-top:4px;background:${f.color}" onclick="fundSave(${fi})">${t('save')}</button></div>`;
+      <div class="row" style="margin-top:4px"><button class="btn sm" style="background:${f.color}" onclick="fundSave(${fi})">${t('save')}</button>
+      <button class="btn sm danger" onclick="deleteFund(this,'${f.id}')">${t('del')}</button></div></div>`;
     if(f.cats){
       inner+=`<div class="lbl">${t('fundCats')}</div><div class="igrid">`+D.categories.filter(c=>c.fund===f.id).sort(byOrder).map(c=>edItem('Categories',c)).join('')+
         `<button class="additem" onclick="addItem('Categories','${f.id}')">+ ${t('add')}</button></div>`;
@@ -1936,6 +1939,21 @@ function addItem(table,fund){
   if(table==='Categories'){ o.fund=fund||''; if(fund){ const F=D.settings.fundIncome=D.settings.fundIncome||{}; (F[fund]=F[fund]||{lines:[]}).lines.push({env:'c:'+o.id,amount:0}); } }
   list.push(o); render();
   setTimeout(()=>{ const el=document.querySelector(`.item[data-id="${o.id}"] input[data-k="name_fr"]`); if(el){ el.scrollIntoView({block:'center'}); el.focus(); } },50);
+}
+/** Delete a fund with its own wallets and categories (and, after confirmation, its entries). */
+function deleteFund(btn,id){
+  const rows=D.ledger.filter(r=>rf(r)===id);
+  if(!btn.dataset.sure){ btn.dataset.sure='1'; btn.textContent=rows.length?t('delWith').replace('{n}',rows.length):t('sure'); return; }
+  const S=D.settings;
+  if(rows.length){ const ids=new Set(rows.map(r=>r.id)); D.ledger=D.ledger.filter(r=>!ids.has(r.id)); call('apiDeleteRows',[...ids]); }
+  D.accounts.filter(a=>a.fund===id).forEach(a=>call('apiDeleteItem','Accounts',a.id));
+  D.categories.filter(c=>c.fund===id).forEach(c=>call('apiDeleteItem','Categories',c.id));
+  D.accounts=D.accounts.filter(a=>a.fund!==id); D.categories=D.categories.filter(c=>c.fund!==id);
+  S.funds=(S.funds||[]).filter(f=>f.id!==id);
+  if(S.missions) delete S.missions[id]; if(S.fundIncome) delete S.fundIncome[id];
+  ['funds','missions','fundIncome'].forEach(k=>call('apiSetSetting',k,S[k]));
+  if(RFUND===id) RFUND='';
+  toast(t('delOk')); render();
 }
 /** New fund (project or event) with its own wallet and budget per category. */
 function addFund(){
