@@ -264,7 +264,7 @@ const TX = {
   withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',overspentNote:'dépassement (emprunté)',overspentS:'Dépassement',overspentSub:'Dépensé au-delà du budget — à compenser',cover:'Compenser',
   coverFromBudget:'Prendre sur un autre budget',coverNewMoney:'Avec de l\'argent nouveau (revenu reçu)',coverWhich:'Budget qui compense',coverNote:'Ce budget diminue de ce montant.',
   coverNewNote:'À utiliser quand un nouveau revenu couvre ce dépassement.',noBudgetLeft:'Aucun autre budget n\'a de reste : le dépassement reste en emprunt jusqu\'au mois prochain ou un nouveau revenu.',
-  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',adjustBudget:'Ajuster le budget',edit:'Modifier',editEntry:'Modifier',spentSince:'Dépensé depuis le',catHist:'Historique',mrReset:'Remettre',mrResetNow:'Remettre les budgets maintenant',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
+  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',spentOn:'Dépensé pour',loanName:'Nom / note',loanDelete:'Supprimer ce prêt (toutes ses lignes)',details:'détails',goal:'Objectif',adjustBudget:'Ajuster le budget',edit:'Modifier',editEntry:'Modifier',spentSince:'Dépensé depuis le',catHist:'Historique',mrReset:'Remettre',mrResetNow:'Remettre les budgets maintenant',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
   mrIntro:'Cochez les budgets à remettre à leur montant mensuel. Les non cochés gardent leur reste + le montant mensuel (dépenses pas encore terminées).',
   mrUnticked:'Non coché : reste + montant mensuel.',mrLeftover:'Reste des budgets remis à zéro',mrHaveQ:'Avez-vous vraiment encore ces {x} dans vos portefeuilles ?',
   mrHaveYes:'Oui : le mettre dans l\'épargne',mrHaveNo:'Non (dépenses non notées) : remettre à zéro sans répartir',mrToSavings:'{x} iront dans l\'épargne',
@@ -342,7 +342,7 @@ const TX = {
   withdrawGoal:'Use savings',advanced:'Advanced options',overspentNote:'overspent (borrowed)',overspentS:'Overspent',overspentSub:'Spent beyond the budget — to cover',cover:'Cover',
   coverFromBudget:'Take it from another budget',coverNewMoney:'With new money (income received)',coverWhich:'Budget that covers it',coverNote:'That budget goes down by this amount.',
   coverNewNote:'Use this when new income covers the overspending.',noBudgetLeft:'No other budget has money left: the overspending stays borrowed until next month or new income.',
-  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',adjustBudget:'Adjust budget',edit:'Edit',editEntry:'Edit entry',spentSince:'Spent since',catHist:'History',mrReset:'Reset',mrResetNow:'Reset budgets now',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
+  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',spentOn:'Spent on',loanName:'Name / note',loanDelete:'Delete this loan (all its entries)',details:'details',goal:'Goal',adjustBudget:'Adjust budget',edit:'Edit',editEntry:'Edit entry',spentSince:'Spent since',catHist:'History',mrReset:'Reset',mrResetNow:'Reset budgets now',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
   mrIntro:'Tick the budgets to reset to their monthly amount. Unticked ones keep what is left + the monthly amount (spending not finished yet).',
   mrUnticked:'Unticked: left + monthly amount.',mrLeftover:'Left over from the reset budgets',mrHaveQ:'Do you really still have this {x} in your wallets?',
   mrHaveYes:'Yes: put it into savings',mrHaveNo:'No (unrecorded spending): reset without sharing it',mrToSavings:'{x} will go into savings',
@@ -949,7 +949,9 @@ function commit(rows,msg){
   toast(msg||t('saved'), g?()=>deleteGroup(g):null);
 }
 function deleteGroup(g){
+  const lr=D.ledger.find(r=>r.grp===g&&(r.ref||'').startsWith('loan-'));
   D.ledger=D.ledger.filter(r=>r.grp!==g); render();
+  if(lr&&$('ov').classList.contains('open')){ const id=lr.ref.split('-')[2]; if(loanItems().some(i=>i.id===id)) openLoanDetail(id); else closeSheet(); }
   call('apiDeleteGroup',g); toast(t('deleted'));
 }
 function row(o){ return Object.assign({id:uid(),date:today(),type:'',amount:0,acc:'',acc2:'',env:'',env2:'',grp:'',ref:'',note:'',fund:'',created:new Date().toISOString()},o); }
@@ -1393,8 +1395,8 @@ function loanSection(){
   return `<h2 class="sec" style="--c:#0891b2;color:#0891b2"><span style="width:10px;height:10px;border-radius:3px;background:#0891b2"></span>🤝 ${t('loanS')}<span class="tot" style="text-align:right">${out?`${t('loanOut')} ${fmt(out)}`:''}${out&&owed?'<br>':''}${owed?`<span class="neg">${t('loanOwed')} ${fmt(owed)}</span>`:''}</span></h2>
     <div class="fundcard" style="--c:#0891b2">`+DB.map(x=>`<div class="loanrow"><div class="grow"><b>⚠️ ${t('overspentS')} · ${esc(envName(x.cat))}</b>
       <div class="muted">${t('overspentSub')} · ${dateLabel(x.date)}</div></div><span class="amt neg">${fmt(x.left)}</span>
-      <button class="btn sm" style="background:var(--over)" onclick="openDebt('${x.cat}')">${t('cover')}</button></div>`).join('')+L.map(x=>`<div class="loanrow"><div class="grow"><b>${x.kind==='F'?`🔀 ${esc(fundName(lenderKey(x)))} → ${esc(fundName(x.to))}`:`${x.fund?`<span class="ftag" style="background:${fundColor(x.fund)}">${esc(nm(fundObj(x.fund)))}</span>`:''}${x.kind==='L'?'🤝':x.kind==='B'?'📥':'🧾'} ${esc(x.name||'—')}`}</b>
-      <div class="muted">${x.kind==='F'?(x.cat?esc(envName(x.cat))+' · ':'')+(x.name?esc(x.name)+' · ':'')+t('loanBetween'):x.kind==='L'?t('loanLent'):x.kind==='B'?t('loanBorrowed'):t('loanAdv')} · ${esc(accName(x.src))} · ${dateLabel(x.date)}${x.back?' · '+t('loanBack')+' '+fmt(x.back):''}</div></div>
+      <button class="btn sm" style="background:var(--over)" onclick="openDebt('${x.cat}')">${t('cover')}</button></div>`).join('')+L.map(x=>`<div class="loanrow"><div class="grow" role="button" style="cursor:pointer" onclick="openLoanDetail('${x.id}')"><b>${x.kind==='F'?`🔀 ${esc(fundName(lenderKey(x)))} → ${esc(fundName(x.to))}`:`${x.fund?`<span class="ftag" style="background:${fundColor(x.fund)}">${esc(nm(fundObj(x.fund)))}</span>`:''}${x.kind==='L'?'🤝':x.kind==='B'?'📥':'🧾'} ${esc(x.name||'—')}`}</b>
+      <div class="muted">${x.kind==='F'?(x.cat?esc(envName(x.cat))+' · ':'')+(x.name?esc(x.name)+' · ':'')+t('loanBetween'):x.kind==='L'?t('loanLent'):x.kind==='B'?t('loanBorrowed'):t('loanAdv')} · ${esc(accName(x.src))} · ${dateLabel(x.date)}${x.back?' · '+t('loanBack')+' '+fmt(x.back):''} · <u>${t('details')}</u></div></div>
       <span class="amt ${x.kind==='B'||x.kind==='F'?'neg':''}">${fmt(x.left)}</span><button class="btn sm" style="background:#0891b2" onclick="openLoanClose('${x.id}')">${x.kind==='L'?t('loanRepaid'):x.kind==='B'||x.kind==='F'?t('loanPayBack'):t('loanSettle')}</button></div>`).join('')+`</div>`;
 }
 let LN=null;
@@ -1517,22 +1519,60 @@ function openCat(key){
 }
 
 /* ----- Edit an entry (single expense or income): replaces the old rows, keeps its place in the history ----- */
-function editable(g){ const rs=D.ledger.filter(r=>r.grp===g&&!(r.ref||'').startsWith('debt-')); return rs.length===1&&['expense','income'].includes(rs[0].type)&&rs[0].acc!==LOAN_ACC&&!(rs[0].ref||'').startsWith('loan-'); }
+function editable(g){
+  const rs=D.ledger.filter(r=>r.grp===g&&!(r.ref||'').startsWith('debt-')); if(rs.length!==1) return false; const r=rs[0], loan=(r.ref||'').startsWith('loan-');
+  if(r.type==='income') return true;
+  if(r.type==='expense') return true;
+  if(r.type==='transfer') return loan&&(r.acc===LOAN_ACC||r.acc2===LOAN_ACC);
+  if(r.type==='adjust') return loan;
+  return false;
+}
 let ED=null;
 function openEdit(g){
   const r=D.ledger.find(x=>x.grp===g&&!(x.ref||'').startsWith('debt-')); if(!r) return;
-  ED={g,r}; const fund=rf(r);
-  let list=fundWallets(fund).concat(fund?[]:savWallets()); if(!list.some(a=>a.id===r.acc)){ const a=D.accounts.find(x=>x.id===r.acc); if(a) list.push(a); }
-  const envSel=r.type==='expense'?`<div class="f"><label>${t('category')}</label><select id="edEnv">${fund?envOptions(r.env,{fund,pool:!cats(fund).length||!r.env}):envOptions(r.env)}</select></div>`:'';
-  sheet('✏️ '+t('editEntry'),calcHtml(r.amount)+`<div class="lbl">${t('account')}</div>`+walletPick('edAcc',r.acc,list)+envSel+
-    `<div class="two"><div class="f"><input id="edDate" type="date" value="${r.date}"></div><div class="f"><input id="edNote" placeholder="${t('note')}" value="${esc(r.note||'')}"></div></div>
+  const fund=rf(r), loan=(r.ref||'').startsWith('loan-');
+  const wf=r.type==='transfer'?(r.acc2===LOAN_ACC?'acc':'acc2'):(r.acc===LOAN_ACC?'':'acc');   // which field holds the real wallet
+  ED={g,r,wf};
+  let list=(loan?loanWallets(fund):fundWallets(fund).concat(fund?[]:savWallets())).slice();
+  if(wf&&!list.some(a=>a.id===r[wf])){ const a=D.accounts.find(x=>x.id===r[wf]); if(a) list.push(a); }
+  let envSel='';
+  if(r.type==='expense'){
+    const goal=String(r.env).startsWith('g:');
+    envSel=`<div class="f"><label>${goal?t('goal'):t('spentOn')}</label><select id="edEnv">${goal?envOptions(r.env,{goalsOnly:true}):fund?envOptions(r.env,{fund,pool:!cats(fund).length||!r.env}):envOptions(r.env,{catsOnly:true})}</select></div>`;
+  } else if(r.type==='transfer'&&(r.ref||'').startsWith('loan-F')&&r.acc2===LOAN_ACC){   // borrow between funds: what it was spent on
+    const to=r.env2==='@p'?'':(r.env2||'');
+    if(!to||cats(to).length) envSel=`<div class="f"><label>${t('spentOn')}</label><select id="edEnv">${envOptions(r.env,to?{fund:to}:{catsOnly:true})}</select></div>`;
+  }
+  sheet('✏️ '+t('editEntry'),calcHtml(Math.abs(r.amount))+(wf?`<div class="lbl">${t('account')}</div>`+walletPick('edAcc',r[wf],list):'')+envSel+
+    `<div class="two"><div class="f"><input id="edDate" type="date" value="${r.date}"></div><div class="f"><input id="edNote" placeholder="${loan?t('loanName'):t('note')}" value="${esc(r.note||'')}"></div></div>
     <button class="btn block" onclick="saveEdit()">${t('save')}</button>`+keypadHtml());
 }
 function saveEdit(){
   const a=calcVal(); if(!a) return;
-  const o=ED.r, nr=Object.assign({},o,{id:uid(),amount:a,acc:pickVal('edAcc')||o.acc,env:$('edEnv')?$('edEnv').value:o.env,date:$('edDate').value||o.date,note:$('edNote').value});
+  const o=ED.r, nr=Object.assign({},o,{id:uid(),amount:o.amount<0?-a:a,date:$('edDate').value||o.date,note:$('edNote').value});
+  if(ED.wf) nr[ED.wf]=pickVal('edAcc')||o[ED.wf];
+  if($('edEnv')) nr.env=$('edEnv').value;
   D.ledger=D.ledger.filter(r=>r.grp!==ED.g); call('apiDeleteGroup',ED.g);
   commit([row(nr)],t('saved'));
+}
+
+/* ----- One loan: all its entries (edit / delete), pay back, delete the whole loan ----- */
+function openLoanDetail(id){
+  const x=loanItems().find(i=>i.id===id); if(!x) return;
+  const rows=D.ledger.filter(r=>(r.ref||'').startsWith('loan-'+x.kind+'-'+id+'-')).sort((p,q)=>(p.date+p.created).localeCompare(q.date+q.created));
+  const grps=[...new Set(rows.map(r=>r.grp))];
+  let h=`<div class="card"><div class="row"><div class="grow muted">${t('loanLeft')}</div><span class="amt">${fmt(x.left)}</span></div></div>
+    <h2>${t('catHist')}</h2><div class="card whist">`+grps.map(g=>{ const rs=D.ledger.filter(r=>r.grp===g), gi=groupInfo(rs), r=rs[0];
+      return `<div class="wr"><div class="grow"><div>${esc(gi.label)}</div><div class="d">${dateLabel(r.date)}${gi.acc?' · '+esc(gi.acc):''}${gi.lines.length?' · '+esc(gi.lines.join(', ')):''}</div></div>
+        <span class="amt">${fmt(Math.abs(gi.amt))}</span>${editable(g)?`<button class="btn ghost sm" onclick="openEdit('${g}')">✏️</button>`:''}<button class="btn ghost sm" onclick="askDelete(this,'${g}')">✕</button></div>`; }).join('')+`</div>
+    ${x.left>0?`<button class="btn block" style="background:#0891b2" onclick="openLoanClose('${id}')">${x.kind==='L'?t('loanRepaid'):x.kind==='B'||x.kind==='F'?t('loanPayBack'):t('loanSettle')}</button>`:''}
+    <button class="btn block sec" onclick="delLoan(this,'${x.kind}','${id}')">🗑 ${t('loanDelete')}</button>`;
+  sheet(x.kind==='F'?`🔀 ${esc(fundName(lenderKey(x)))} → ${esc(fundName(x.to))}`:`${x.kind==='L'?'🤝':x.kind==='B'?'📥':'🧾'} ${esc(x.name||'—')}`,h);
+}
+function delLoan(btn,k,id){
+  if(!btn.dataset.sure){ btn.dataset.sure='1'; btn.textContent=t('sure'); btn.classList.add('danger'); return; }
+  const grps=[...new Set(D.ledger.filter(r=>(r.ref||'').startsWith('loan-'+k+'-'+id+'-')).map(r=>r.grp))];
+  D.ledger=D.ledger.filter(r=>!grps.includes(r.grp)); grps.forEach(g=>call('apiDeleteGroup',g)); closeSheet(); render(); toast(t('deleted'));
 }
 
 /* ----- Cover an overspent category: from another budget (that budget goes down) or with new money ----- */
