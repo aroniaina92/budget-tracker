@@ -1425,7 +1425,7 @@ function openLoanF(){
   const FB=balances(null,sav?'':LF.from), dFrom=(WF.slice().sort((x,y)=>(FB.acc[y.id]||0)-(FB.acc[x.id]||0))[0]||{}).id; // where that fund has the most money
   const toSav=LF.to==='@sav', hasCats=toSav||!LF.to||cats(LF.to).length;   // borrowing for savings: spent on a goal
   sheet('🤝 '+t('loanS'),loanTypePick('F')+
-    `<div class="lbl">${t('loanFromFund')}</div>${fp('from',LF.from,'')}
+    `<div class="lbl">${t('loanFromFund')}</div>${fp('from',LF.from,null)}
     <div class="lbl">${t('loanToFund')}</div>${fp('to',LF.to,LF.from)}`+calcHtml(0)+
     `<div class="lbl">${t('loanTakenFrom')} (${esc(fundName(LF.from))})</div>${walletPick('lfFrom',dFrom,WF)}`+
     (hasCats?`<div class="f"><label>${t('loanSpentOn')} (${esc(fundName(LF.to))})</label><select id="lfCat">${toSav?envOptions('',{goalsOnly:true}):envOptions(LF.to?'':'c:food',{catsOnly:true,fund:LF.to})}</select></div>`:'')+
