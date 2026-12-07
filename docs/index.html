@@ -1419,16 +1419,16 @@ function loanTypePick(kind){
 }
 function openLoanF(){
   const all=[''].concat(funds().map(f=>f.id)), lenders=['@sav'].concat(all);
-  if(LF.from===LF.to) LF.to=all.find(f=>f!==LF.from);
-  const fp=(key,cur,excl)=>`<div class="pick fundpick">${(key==='from'?lenders:all).filter(f=>f!==excl).map(f=>`<button type="button" class="${f===cur?'on':''}" style="--fc:${fundColor(f)}" onclick="KEEPX=CALC.expr;LF.${key}='${f}';openLoanF()">${esc(fundName(f))}</button>`).join('')}</div>`;
+  if(LF.from===LF.to) LF.to=lenders.find(f=>f!==LF.from);
+  const fp=(key,cur,excl)=>`<div class="pick fundpick">${lenders.filter(f=>f!==excl).map(f=>`<button type="button" class="${f===cur?'on':''}" style="--fc:${fundColor(f)}" onclick="KEEPX=CALC.expr;LF.${key}='${f}';openLoanF()">${esc(fundName(f))}</button>`).join('')}</div>`;
   const sav=LF.from==='@sav', WF=sav?savWallets():loanWallets(LF.from);
   const FB=balances(null,sav?'':LF.from), dFrom=(WF.slice().sort((x,y)=>(FB.acc[y.id]||0)-(FB.acc[x.id]||0))[0]||{}).id; // where that fund has the most money
-  const hasCats=!LF.to||cats(LF.to).length;
+  const toSav=LF.to==='@sav', hasCats=toSav||!LF.to||cats(LF.to).length;   // borrowing for savings: spent on a goal
   sheet('🤝 '+t('loanS'),loanTypePick('F')+
     `<div class="lbl">${t('loanFromFund')}</div>${fp('from',LF.from,'')}
     <div class="lbl">${t('loanToFund')}</div>${fp('to',LF.to,LF.from)}`+calcHtml(0)+
     `<div class="lbl">${t('loanTakenFrom')} (${esc(fundName(LF.from))})</div>${walletPick('lfFrom',dFrom,WF)}`+
-    (hasCats?`<div class="f"><label>${t('loanSpentOn')} (${esc(fundName(LF.to))})</label><select id="lfCat">${envOptions(LF.to?'':'c:food',{catsOnly:true,fund:LF.to})}</select></div>`:'')+
+    (hasCats?`<div class="f"><label>${t('loanSpentOn')} (${esc(fundName(LF.to))})</label><select id="lfCat">${toSav?envOptions('',{goalsOnly:true}):envOptions(LF.to?'':'c:food',{catsOnly:true,fund:LF.to})}</select></div>`:'')+
     `<div class="two"><div class="f"><input id="lDate" type="date" value="${today()}"></div><div class="f"><input id="lName" placeholder="${t('note')}"></div></div>
     <div class="muted" style="margin:0 2px 8px">${t('loanBetweenNote')}</div><div id="lErr" class="err"></div>
     <button class="btn block" style="background:#0891b2" onclick="saveLoanF()">${t('save')}</button>`+keypadHtml());
@@ -1452,16 +1452,16 @@ function openLoanClose(id){
   const x=loanItems().find(i=>i.id===id); if(!x) return;
   const keepMode=LN&&LN.id===id?LN.mode:null;
   LN=x; LN.mode=keepMode;
-  if(x.kind==='F'){ const f=x.to||'';
+  if(x.kind==='F'){ const f=x.to||'', fs=f==='@sav';
     LN.mode=LN.mode||'cat';
-    const WT=loanWallets(f), WF=lenderKey(x)==='@sav'?savWallets():loanWallets(x.fund);
+    const WT=fs?savWallets():loanWallets(f), WF=lenderKey(x)==='@sav'?savWallets():loanWallets(x.fund);
     sheet(`🔀 ${esc(fundName(lenderKey(x)))} → ${esc(fundName(f))}`,`<div class="card"><div class="row"><div class="grow muted">${t('loanLeft')}</div><span class="amt">${fmt(x.left)}</span></div></div>
       <div class="pick" style="flex-direction:column;align-items:stretch">${[['cat','💸 '+t('loanPayCat')],['back','↩ '+t('loanPayNoSpend')]].concat(lenderKey(x)==='@sav'?[['goal','🎯 '+t('loanUseGoal')]]:[]).map(([v,l])=>`<button type="button" class="${LN.mode===v?'on':''}" onclick="LN.mode='${v}';KEEPX=CALC.expr;openLoanClose('${id}')">${l}</button>`).join('')}</div>`+
       calcHtml(x.left)+(LN.mode==='goal'?`<div class="f"><label>${t('loanWhichGoal')}</label><select id="lcGoal"><option value="@eq">⚖️ ${t('equalParts')}</option>${acts(D.goals).map(g=>`<option value="g:${g.id}">${esc(em(g)+' '+nm(g))} · ${fmtK(balances().env['g:'+g.id]||0)}</option>`).join('')}</select></div>
         <div class="muted" style="margin:-4px 2px 8px">${t('loanUseGoalNote')}</div><div class="f"><input id="lcDate" type="date" value="${today()}"></div>
         <button class="btn block" style="background:#2563eb" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml():`<div class="lbl">${t('loanPaidFrom')} (${esc(fundName(f))})</div>${walletPick('lcFrom',x.dst||(f?(WT.find(a=>a.fund===f)||WT[0]||{}).id:(WT.some(a=>a.id===lastAcc)?lastAcc:'bank')),WT)}
       <div class="lbl">${t('loanReturnInto')} (${esc(fundName(lenderKey(x)))})</div>${walletPick('lcAcc',x.src,WF)}`+
-      (LN.mode==='cat'?(f&&!cats(f).length?'':`<div class="f"><label>${t('category')}</label><select id="lcCat">${envOptions(x.cat||(f?'':'c:food'),{catsOnly:true,fund:f})}</select></div><div class="muted" style="margin:-4px 2px 8px">${t('loanSettleNote')}</div>`):'')+
+      (LN.mode==='cat'?(f&&!fs&&!cats(f).length?'':`<div class="f"><label>${fs?t('goal'):t('category')}</label><select id="lcCat">${fs?envOptions(x.cat,{goalsOnly:true}):envOptions(x.cat||(f?'':'c:food'),{catsOnly:true,fund:f})}</select></div><div class="muted" style="margin:-4px 2px 8px">${t('loanSettleNote')}</div>`):'')+
       `<div class="f"><input id="lcDate" type="date" value="${today()}"></div>
       <button class="btn block" style="background:#0891b2" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml()));
     return;
@@ -1485,7 +1485,7 @@ function saveLoanClose(){
     const g=$('lcGoal').value, parts=g==='@eq'?equalDraw(a):[{env:g,amount:a}], note=(x.cat?envName(x.cat)+' · ':'')+t('loanNotRepaid');
     commit(parts.filter(p=>p.amount>0).map(p=>row({type:'expense',amount:p.amount,acc:LOAN_ACC,env:p.env,date,grp,ref,note,fund:''})));
     return; }
-  if(x.kind==='F'){ const f=x.to||'', from=pickVal('lcFrom')||x.dst||'bank', into=pickVal('lcAcc')||x.src;
+  if(x.kind==='F'){ const f=x.to==='@sav'?'':(x.to||''), from=pickVal('lcFrom')||x.dst||'bank', into=pickVal('lcAcc')||x.src;
     const pay=x.mode==='back'?row({type:'adjust',amount:-a,acc:from,env:'',date,grp,ref,note:x.name,fund:f})
                              :row({type:'expense',amount:a,acc:from,env:$('lcCat')?$('lcCat').value:'',date,grp,ref,note:t('loanPaidBack')+' → '+nm(fundObj(x.fund)||{name_fr:t('personal'),name_en:t('personal')}),fund:f});
     commit([pay,row({type:'transfer',amount:a,acc:LOAN_ACC,acc2:into,date,grp,ref,note:x.name,fund:x.fund})]);
@@ -1545,7 +1545,8 @@ function openEdit(g){
     envSel=`<div class="f"><label>${goal?t('goal'):t('spentOn')}</label><select id="edEnv">${goal?envOptions(r.env,{goalsOnly:true}):fund?envOptions(r.env,{fund,pool:!cats(fund).length||!r.env}):envOptions(r.env,{catsOnly:true})}</select></div>`;
   } else if(r.type==='transfer'&&(r.ref||'').startsWith('loan-F')&&r.acc2===LOAN_ACC){   // borrow between funds: what it was spent on
     const to=r.env2==='@p'?'':(r.env2||'');
-    if(!to||cats(to).length) envSel=`<div class="f"><label>${t('spentOn')}</label><select id="edEnv">${envOptions(r.env,to?{fund:to}:{catsOnly:true})}</select></div>`;
+    if(to==='@sav') envSel=`<div class="f"><label>${t('spentOn')}</label><select id="edEnv">${envOptions(r.env,{goalsOnly:true})}</select></div>`;
+    else if(!to||cats(to).length) envSel=`<div class="f"><label>${t('spentOn')}</label><select id="edEnv">${envOptions(r.env,to?{fund:to}:{catsOnly:true})}</select></div>`;
   }
   sheet('✏️ '+t('editEntry'),calcHtml(Math.abs(r.amount))+(wf?`<div class="lbl">${t('account')}</div>`+walletPick('edAcc',r[wf],list):'')+envSel+
     `<div class="two"><div class="f"><input id="edDate" type="date" value="${r.date}"></div><div class="f"><input id="edNote" placeholder="${loan?t('loanName'):t('note')}" value="${esc(r.note||'')}"></div></div>
