@@ -96,6 +96,10 @@ A wallet below 0 just means a withdrawal or transfer was not recorded (e.g. Bank
 
 **Borrow for savings**: in *Borrow between funds*, choose *To: 🎯 Savings* when a goal expense is paid with personal money because the savings are not available in cash yet (e.g. Car repair paid with Cash). Pick the goal it was spent on. When the savings money is available, *Pay back*: it leaves the savings wallet, the goal goes down, and the money returns to the personal wallet.
 
+**Shared costs (one loan for the whole amount)**: e.g. PhD defense pays 500 000 for a group with personal Cash → *Borrow between funds* Personal → PhD defense for 500 000. When someone sends their share, open the loan → *Pay back* → *👥 Paid back by others*: amount, the wallet where they sent it (Cash, MVola…) and who paid. It is not counted as PhD spending. Your own part is paid back the normal way (from the PhD wallet, counted as PhD spending).
+
+**Additional income** always asks *From where? (reason)*. Destinations: share by the rule, one budget/goal, or *👛 Only into the wallet* (no sharing, no budget).
+
 **Edit an entry**: a single expense or income has ✏️ *Edit* in the History page and on the budget page — change the amount, wallet, category, date or note. Overspending is recalculated. Loan entries can be edited too (amount, wallet, name, date and, for *Borrow between funds* or a pay-back counted as spending, the category it was spent on). Tap a loan's name in 🤝 Loans & advances to see all its entries: ✏️ edit, ✕ delete one entry, or *Delete this loan* (all its entries). Transfers, salaries and the monthly reset are still deleted and re-entered.
 
 **🤝 Loans & advances** (+ menu), three types:

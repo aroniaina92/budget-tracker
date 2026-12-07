@@ -264,7 +264,8 @@ const TX = {
   withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',overspentNote:'dépassement (emprunté)',overspentS:'Dépassement',overspentSub:'Dépensé au-delà du budget — à compenser',cover:'Compenser',
   coverFromBudget:'Prendre sur un autre budget',coverNewMoney:'Avec de l\'argent nouveau (revenu reçu)',coverWhich:'Budget qui compense',coverNote:'Ce budget diminue de ce montant.',
   coverNewNote:'À utiliser quand un nouveau revenu couvre ce dépassement.',noBudgetLeft:'Aucun autre budget n\'a de reste : le dépassement reste en emprunt jusqu\'au mois prochain ou un nouveau revenu.',
-  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',saved2:'Épargné',salaryW:'salaire',spentOn:'Dépensé pour',loanName:'Nom / note',loanDelete:'Supprimer ce prêt (toutes ses lignes)',details:'détails',goal:'Objectif',adjustBudget:'Ajuster le budget',edit:'Modifier',editEntry:'Modifier',spentSince:'Dépensé depuis le',catHist:'Historique',mrReset:'Remettre',mrResetNow:'Remettre les budgets maintenant',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
+  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',loanByOthers:'Remboursé par d\'autres (personnes qui partagent le coût)',loanByOthersS:'Remboursé par d\'autres',loanReceivedIn:'Reçu dans le portefeuille',loanWhoPaid:'Qui a payé (ex. Rado)',
+  loanByOthersNote:'Pas compté comme dépense pour {f}. Notez chaque personne séparément, dans le portefeuille où elle a envoyé.',incFrom:'D\'où ? (raison)',incFromQ:'D\'où vient cet argent ?',destWallet:'Seulement dans le portefeuille',saved2:'Épargné',salaryW:'salaire',spentOn:'Dépensé pour',loanName:'Nom / note',loanDelete:'Supprimer ce prêt (toutes ses lignes)',details:'détails',goal:'Objectif',adjustBudget:'Ajuster le budget',edit:'Modifier',editEntry:'Modifier',spentSince:'Dépensé depuis le',catHist:'Historique',mrReset:'Remettre',mrResetNow:'Remettre les budgets maintenant',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
   mrIntro:'Cochez les budgets à remettre à leur montant mensuel. Les non cochés gardent leur reste + le montant mensuel (dépenses pas encore terminées).',
   mrUnticked:'Non coché : reste + montant mensuel.',mrLeftover:'Reste des budgets remis à zéro',mrHaveQ:'Avez-vous vraiment encore ces {x} dans vos portefeuilles ?',
   mrHaveYes:'Oui : le mettre dans l\'épargne',mrHaveNo:'Non (dépenses non notées) : remettre à zéro sans répartir',mrToSavings:'{x} iront dans l\'épargne',
@@ -342,7 +343,8 @@ const TX = {
   withdrawGoal:'Use savings',advanced:'Advanced options',overspentNote:'overspent (borrowed)',overspentS:'Overspent',overspentSub:'Spent beyond the budget — to cover',cover:'Cover',
   coverFromBudget:'Take it from another budget',coverNewMoney:'With new money (income received)',coverWhich:'Budget that covers it',coverNote:'That budget goes down by this amount.',
   coverNewNote:'Use this when new income covers the overspending.',noBudgetLeft:'No other budget has money left: the overspending stays borrowed until next month or new income.',
-  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',saved2:'Saved',salaryW:'salary',spentOn:'Spent on',loanName:'Name / note',loanDelete:'Delete this loan (all its entries)',details:'details',goal:'Goal',adjustBudget:'Adjust budget',edit:'Edit',editEntry:'Edit entry',spentSince:'Spent since',catHist:'History',mrReset:'Reset',mrResetNow:'Reset budgets now',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
+  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',loanByOthers:'Paid back by others (people who shared the cost)',loanByOthersS:'Paid back by others',loanReceivedIn:'Received in wallet',loanWhoPaid:'Who paid (e.g. Rado)',
+  loanByOthersNote:'Not counted as spending for {f}. Record each person separately, in the wallet where they sent it.',incFrom:'From where? (reason)',incFromQ:'Where is this money from?',destWallet:'Only into the wallet',saved2:'Saved',salaryW:'salary',spentOn:'Spent on',loanName:'Name / note',loanDelete:'Delete this loan (all its entries)',details:'details',goal:'Goal',adjustBudget:'Adjust budget',edit:'Edit',editEntry:'Edit entry',spentSince:'Spent since',catHist:'History',mrReset:'Reset',mrResetNow:'Reset budgets now',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
   mrIntro:'Tick the budgets to reset to their monthly amount. Unticked ones keep what is left + the monthly amount (spending not finished yet).',
   mrUnticked:'Unticked: left + monthly amount.',mrLeftover:'Left over from the reset budgets',mrHaveQ:'Do you really still have this {x} in your wallets?',
   mrHaveYes:'Yes: put it into savings',mrHaveNo:'No (unrecorded spending): reset without sharing it',mrToSavings:'{x} will go into savings',
@@ -1165,6 +1167,7 @@ function groupInfo0(rs){
       if(!lend&&rs.every(x=>x.type==='expense'&&x.acc===LOAN_ACC)) return {k:'k-sav',label:'🎯 '+t('loanUsedSavings')+(r.note?' · '+r.note:''),amt:-tot,cls:'neg',lines:rs.map(x=>envName(x.env)+' '+fmt(x.amount))};
       if(lend&&lend.acc2===LOAN_ACC){ const to=lend.env2?(lend.env2==='@p'?'':lend.env2):rf(other), from=!rf(lend)&&isSav(lend.acc)?'@sav':rf(lend);
         return {k:'k-mv',label:`🔀 ${fundName(from)} → ${fundName(to)}`,amt:lend.amount,lines:[accName(lend.acc)+(lend.env?' · '+t('loanSpentOn')+' '+envName(lend.env):'')].concat(lend.note?[lend.note]:[])}; }
+      if(lend&&rs.length===1) return {k:'k-inc',label:`👥 ${t('loanByOthersS')} → ${fundName(!rf(lend)&&isSav(lend.acc2)?'@sav':rf(lend))}`,amt:lend.amount,cls:'pos',lines:[],acc:accName(lend.acc2)};
       return {k:other.type==='expense'?'k-exp':'k-mv',label:`💸 ${t('loanPaidBack')} → ${fundName(lend&&!rf(lend)&&isSav(lend.acc2)?'@sav':rf(lend||{}))}`,amt:-(lend?lend.amount:0),cls:'neg',
         lines:[other.type==='expense'?envLabel(other.env,rf(other))+' '+fmt(other.amount):t('loanPayNoSpend'),`${accName(other.acc)} → ${accName(lend?lend.acc2:'')}`]};
     }
@@ -1456,10 +1459,13 @@ function openLoanClose(id){
     LN.mode=LN.mode||'cat';
     const WT=fs?savWallets():loanWallets(f), WF=lenderKey(x)==='@sav'?savWallets():loanWallets(x.fund);
     sheet(`🔀 ${esc(fundName(lenderKey(x)))} → ${esc(fundName(f))}`,`<div class="card"><div class="row"><div class="grow muted">${t('loanLeft')}</div><span class="amt">${fmt(x.left)}</span></div></div>
-      <div class="pick" style="flex-direction:column;align-items:stretch">${[['cat','💸 '+t('loanPayCat')],['back','↩ '+t('loanPayNoSpend')]].concat(lenderKey(x)==='@sav'?[['goal','🎯 '+t('loanUseGoal')]]:[]).map(([v,l])=>`<button type="button" class="${LN.mode===v?'on':''}" onclick="LN.mode='${v}';KEEPX=CALC.expr;openLoanClose('${id}')">${l}</button>`).join('')}</div>`+
+      <div class="pick" style="flex-direction:column;align-items:stretch">${[['cat','💸 '+t('loanPayCat')],['back','↩ '+t('loanPayNoSpend')],['other','👥 '+t('loanByOthers')]].concat(lenderKey(x)==='@sav'?[['goal','🎯 '+t('loanUseGoal')]]:[]).map(([v,l])=>`<button type="button" class="${LN.mode===v?'on':''}" onclick="LN.mode='${v}';KEEPX=CALC.expr;openLoanClose('${id}')">${l}</button>`).join('')}</div>`+
       calcHtml(x.left)+(LN.mode==='goal'?`<div class="f"><label>${t('loanWhichGoal')}</label><select id="lcGoal"><option value="@eq">⚖️ ${t('equalParts')}</option>${acts(D.goals).map(g=>`<option value="g:${g.id}">${esc(em(g)+' '+nm(g))} · ${fmtK(balances().env['g:'+g.id]||0)}</option>`).join('')}</select></div>
         <div class="muted" style="margin:-4px 2px 8px">${t('loanUseGoalNote')}</div><div class="f"><input id="lcDate" type="date" value="${today()}"></div>
-        <button class="btn block" style="background:#2563eb" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml():`<div class="lbl">${t('loanPaidFrom')} (${esc(fundName(f))})</div>${walletPick('lcFrom',x.dst||(f?(WT.find(a=>a.fund===f)||WT[0]||{}).id:(WT.some(a=>a.id===lastAcc)?lastAcc:'bank')),WT)}
+        <button class="btn block" style="background:#2563eb" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml():LN.mode==='other'?`<div class="lbl">${t('loanReceivedIn')} (${esc(fundName(lenderKey(x)))})</div>${walletPick('lcAcc',x.src,WF)}
+      <div class="two"><div class="f"><input id="lcWho" placeholder="${t('loanWhoPaid')}"></div><div class="f"><input id="lcDate" type="date" value="${today()}"></div></div>
+      <div class="muted" style="margin:0 2px 8px">${t('loanByOthersNote').replace('{f}',fundName(f))}</div>
+      <button class="btn block" style="background:#0891b2" onclick="saveLoanClose()">${t('save')}</button>`+keypadHtml():`<div class="lbl">${t('loanPaidFrom')} (${esc(fundName(f))})</div>${walletPick('lcFrom',x.dst||(f?(WT.find(a=>a.fund===f)||WT[0]||{}).id:(WT.some(a=>a.id===lastAcc)?lastAcc:'bank')),WT)}
       <div class="lbl">${t('loanReturnInto')} (${esc(fundName(lenderKey(x)))})</div>${walletPick('lcAcc',x.src,WF)}`+
       (LN.mode==='cat'?(f&&!fs&&!cats(f).length?'':`<div class="f"><label>${fs?t('goal'):t('category')}</label><select id="lcCat">${fs?envOptions(x.cat,{goalsOnly:true}):envOptions(x.cat||(f?'':'c:food'),{catsOnly:true,fund:f})}</select></div><div class="muted" style="margin:-4px 2px 8px">${t('loanSettleNote')}</div>`):'')+
       `<div class="f"><input id="lcDate" type="date" value="${today()}"></div>
@@ -1484,6 +1490,10 @@ function saveLoanClose(){
   if(x.kind==='F'&&x.mode==='goal'){
     const g=$('lcGoal').value, parts=g==='@eq'?equalDraw(a):[{env:g,amount:a}], note=(x.cat?envName(x.cat)+' · ':'')+t('loanNotRepaid');
     commit(parts.filter(p=>p.amount>0).map(p=>row({type:'expense',amount:p.amount,acc:LOAN_ACC,env:p.env,date,grp,ref,note,fund:''})));
+    return; }
+  if(x.kind==='F'&&x.mode==='other'){   // the people who shared the cost pay the lender directly: not spending for the borrowing fund
+    const who=$('lcWho').value.trim();
+    commit([row({type:'transfer',amount:a,acc:LOAN_ACC,acc2:pickVal('lcAcc')||x.src,date,grp,ref,note:(who?who+' · ':'')+(x.name||t('loanByOthersS')),fund:x.fund})]);
     return; }
   if(x.kind==='F'){ const f=x.to==='@sav'?'':(x.to||''), from=pickVal('lcFrom')||x.dst||'bank', into=pickVal('lcAcc')||x.src;
     const pay=x.mode==='back'?row({type:'adjust',amount:-a,acc:from,env:'',date,grp,ref,note:x.name,fund:f})
@@ -1862,26 +1872,28 @@ function openIrregular(fund){
   if(fund){
     const fw=fundWallets(fund), own=fw.find(a=>a.fund===fund);
     sheet('💰 '+t('irregular'),fundPick(fund,"openIrregular('FUND')")+calcHtml(0)+`<div class="lbl">${t('storedIn')}</div>`+walletPick('iAcc',null,fw)+
-      `<div class="two"><div class="f"><input id="iDate" type="date" value="${today()}"></div><div class="f"><input id="iNote" placeholder="${t('note')}"></div></div>`+
+      `<div class="two"><div class="f"><input id="iDate" type="date" value="${today()}"></div><div class="f"><input id="iNote" placeholder="${t('incFrom')}"></div></div>`+
       (false?``
-        :`<button class="btn block" id="pvGo" style="background:${fundColor(fund)}" onclick="if(!pickVal('iAcc')){toast(t('pickWallet'));return;}P={total:calcVal(),lines:[],fund:'${fund}'};if(P.total)irregSave()">${t('save')}</button>`)+
+        :`<button class="btn block" id="pvGo" style="background:${fundColor(fund)}" onclick="if(!pickVal('iAcc')){toast(t('pickWallet'));return;}if(!$('iNote').value.trim()){toast(t('incFromQ'));$('iNote').focus();return;}P={total:calcVal(),lines:[],fund:'${fund}'};if(P.total)irregSave()">${t('save')}</button>`)+
       `<div id="pvWrap" style="margin-top:10px"></div><div id="pvBtn"></div>`+keypadHtml());
     return;
   }
   sheet('💰 '+t('irregular'),fundPick('',"openIrregular('FUND')")+calcHtml(0)+`<div class="lbl">${t('storedIn')}</div>`+walletPick('iAcc',null)+
-    `<div class="two"><div class="f"><input id="iDate" type="date" value="${today()}"></div><div class="f"><input id="iNote" placeholder="${t('note')}"></div></div>
+    `<div class="two"><div class="f"><input id="iDate" type="date" value="${today()}"></div><div class="f"><input id="iNote" placeholder="${t('incFrom')}"></div></div>
     ${savPick('iSav',defSav(),t('savPartTo'))}
     <div class="lbl">${t('destination')}</div>
-    <div class="pick" data-pick="iMode"><button type="button" class="on" data-v="auto" onclick="pickOne(this);irMode()">🎯 ${t('destAuto')}</button><button type="button" data-v="one" onclick="pickOne(this);irMode()">📌 ${t('destOne')}</button></div>
+    <div class="pick" data-pick="iMode"><button type="button" class="on" data-v="auto" onclick="pickOne(this);irMode()">🎯 ${t('destAuto')}</button><button type="button" data-v="one" onclick="pickOne(this);irMode()">📌 ${t('destOne')}</button><button type="button" data-v="wallet" onclick="pickOne(this);irMode()">👛 ${t('destWallet')}</button></div>
     <div id="iAutoTxt" class="muted" style="margin:0 2px 8px">${esc(irregText())}</div>
     <div id="iOne" class="f" style="display:none"><select id="iEnv">${envOptions('c:food')}</select></div>
     <button class="btn block" id="pvGo" onclick="irregPreview()">${t('preview')}</button>
     <div id="pvWrap" style="margin-top:10px"></div><div id="pvBtn"></div>`+keypadHtml());
 }
-function irMode(){ const one=pickVal('iMode')==='one'; $('iOne').style.display=one?'':'none'; $('iAutoTxt').style.display=one?'none':''; $('pvGo').textContent=one?t('save'):t('preview'); pvHide(); }
+function irMode(){ const m=pickVal('iMode'), one=m==='one'; $('iOne').style.display=one?'':'none'; $('iAutoTxt').style.display=m==='auto'?'':'none'; $('pvGo').textContent=m==='auto'?t('preview'):t('save'); pvHide(); }
 function irregPreview(){
   const a=calcVal(); if(!a) return;
   if(!pickVal('iAcc')){ toast(t('pickWallet')); return; }
+  if(!$('iNote').value.trim()){ toast(t('incFromQ')); $('iNote').focus(); return; }
+  if(pickVal('iMode')==='wallet'){ P={total:a,lines:[]}; irregSave(); return; }   // just money in the wallet, nothing shared or budgeted
   if(pickVal('iMode')==='one'){ P={total:a,lines:[{env:$('iEnv').value,amount:a}]}; irregSave(); return; }
   pvShow(irregularSplit(a,$('iDate').value||today()),'irregSave');
 }
