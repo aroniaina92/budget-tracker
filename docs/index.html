@@ -226,6 +226,8 @@ th{color:var(--muted);font-weight:500}
 .center{text-align:center;padding:40px 10px;color:var(--muted)}
 .demo{background:#fef3c7;color:#92400e;font-size:12px;text-align:center;padding:6px}
 @media (min-width:600px){ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))} .cats{grid-template-columns:repeat(6,minmax(0,1fr))} }
+.askbox{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000;display:none;align-items:center;justify-content:center;padding:18px}
+.askcard{max-width:420px;width:100%;margin:0}
 </style>
 </head>
 <body>
@@ -264,8 +266,8 @@ const TX = {
   withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',overspentNote:'dépassement (emprunté)',overspentS:'Dépassement',overspentSub:'Dépensé au-delà du budget — à compenser',cover:'Compenser',
   coverFromBudget:'Prendre sur un autre budget',coverNewMoney:'Avec de l\'argent nouveau (revenu reçu)',coverWhich:'Budget qui compense',coverNote:'Ce budget diminue de ce montant.',
   coverNewNote:'À utiliser quand un nouveau revenu couvre ce dépassement.',noBudgetLeft:'Aucun autre budget n\'a de reste : le dépassement reste en emprunt jusqu\'au mois prochain ou un nouveau revenu.',
-  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',loanByOthers:'Remboursé par d\'autres (personnes qui partagent le coût)',loanByOthersS:'Remboursé par d\'autres',loanReceivedIn:'Reçu dans le portefeuille',loanWhoPaid:'Qui a payé (ex. Rado)',
-  loanByOthersNote:'Pas compté comme dépense pour {f}. Notez chaque personne séparément, dans le portefeuille où elle a envoyé.',incFrom:'D\'où ? (raison)',incFromQ:'D\'où vient cet argent ?',destWallet:'Seulement dans le portefeuille',saved2:'Épargné',salaryW:'salaire',spentOn:'Dépensé pour',loanName:'Nom / note',loanDelete:'Supprimer ce prêt (toutes ses lignes)',details:'détails',goal:'Objectif',adjustBudget:'Ajuster le budget',edit:'Modifier',editEntry:'Modifier',spentSince:'Dépensé depuis le',catHist:'Historique',mrReset:'Remettre',mrResetNow:'Remettre les budgets maintenant',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
+  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',osCovered:'dépassement, pris sur',negTitle:'Pas assez d\'argent dans le portefeuille',negQ:'Enregistrer quand même ? Le portefeuille sera négatif jusqu\'à ce que vous ajoutiez de l\'argent ou corrigiez.',negNo:'Non, revenir',negYes:'Oui, enregistrer',osTitle:'Au-delà du budget',osOver:'au-delà du budget',osFrom:'Le prendre sur quel budget ?',osKeep:'Aucun : garder en emprunt (compenser plus tard)',osNote:'Le budget choisi diminue de ce montant. S\'il a moins, le reste reste en emprunt dans Prêts & avances.',bvwShort:'{d} manquent dans les portefeuilles',bvwOk:'{d} de plus dans les portefeuilles que budgété',loanByOthers:'Remboursé par d\'autres (personnes qui partagent le coût)',loanByOthersS:'Remboursé par d\'autres',loanReceivedIn:'Reçu dans le portefeuille',loanWhoPaid:'Qui a payé (ex. Rado)',
+  loanByOthersNote:'Pas compté comme dépense pour {f}. Notez chaque personne séparément, dans le portefeuille où elle a envoyé.',incFrom:'D\'où ? (facultatif)',incFromQ:'D\'où vient cet argent ?',destWallet:'Seulement dans le portefeuille',saved2:'Épargné',salaryW:'salaire',spentOn:'Dépensé pour',loanName:'Nom / note',loanDelete:'Supprimer ce prêt (toutes ses lignes)',details:'détails',goal:'Objectif',adjustBudget:'Ajuster le budget',edit:'Modifier',editEntry:'Modifier',spentSince:'Dépensé depuis le',catHist:'Historique',mrReset:'Remettre',mrResetNow:'Remettre les budgets maintenant',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
   mrIntro:'Cochez les budgets à remettre à leur montant mensuel. Les non cochés gardent leur reste + le montant mensuel (dépenses pas encore terminées).',
   mrUnticked:'Non coché : reste + montant mensuel.',mrLeftover:'Reste des budgets remis à zéro',mrHaveQ:'Avez-vous vraiment encore ces {x} dans vos portefeuilles ?',
   mrHaveYes:'Oui : le mettre dans l\'épargne',mrHaveNo:'Non (dépenses non notées) : remettre à zéro sans répartir',mrToSavings:'{x} iront dans l\'épargne',
@@ -343,8 +345,8 @@ const TX = {
   withdrawGoal:'Use savings',advanced:'Advanced options',overspentNote:'overspent (borrowed)',overspentS:'Overspent',overspentSub:'Spent beyond the budget — to cover',cover:'Cover',
   coverFromBudget:'Take it from another budget',coverNewMoney:'With new money (income received)',coverWhich:'Budget that covers it',coverNote:'That budget goes down by this amount.',
   coverNewNote:'Use this when new income covers the overspending.',noBudgetLeft:'No other budget has money left: the overspending stays borrowed until next month or new income.',
-  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',loanByOthers:'Paid back by others (people who shared the cost)',loanByOthersS:'Paid back by others',loanReceivedIn:'Received in wallet',loanWhoPaid:'Who paid (e.g. Rado)',
-  loanByOthersNote:'Not counted as spending for {f}. Record each person separately, in the wallet where they sent it.',incFrom:'From where? (reason)',incFromQ:'Where is this money from?',destWallet:'Only into the wallet',saved2:'Saved',salaryW:'salary',spentOn:'Spent on',loanName:'Name / note',loanDelete:'Delete this loan (all its entries)',details:'details',goal:'Goal',adjustBudget:'Adjust budget',edit:'Edit',editEntry:'Edit entry',spentSince:'Spent since',catHist:'History',mrReset:'Reset',mrResetNow:'Reset budgets now',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
+  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',osCovered:'over budget, taken from',negTitle:'Not enough money in the wallet',negQ:'Save anyway? The wallet will show a negative balance until you add money or correct it.',negNo:'No, go back',negYes:'Yes, save',osTitle:'Over the budget',osOver:'over the budget',osFrom:'Take it from which budget?',osKeep:'None: keep it as borrowed (cover later)',osNote:'The chosen budget goes down by this amount. If it has less, the rest stays borrowed in Loans & advances.',bvwShort:'{d} missing in the wallets',bvwOk:'{d} more in the wallets than budgeted',loanByOthers:'Paid back by others (people who shared the cost)',loanByOthersS:'Paid back by others',loanReceivedIn:'Received in wallet',loanWhoPaid:'Who paid (e.g. Rado)',
+  loanByOthersNote:'Not counted as spending for {f}. Record each person separately, in the wallet where they sent it.',incFrom:'From where? (optional)',incFromQ:'Where is this money from?',destWallet:'Only into the wallet',saved2:'Saved',salaryW:'salary',spentOn:'Spent on',loanName:'Name / note',loanDelete:'Delete this loan (all its entries)',details:'details',goal:'Goal',adjustBudget:'Adjust budget',edit:'Edit',editEntry:'Edit entry',spentSince:'Spent since',catHist:'History',mrReset:'Reset',mrResetNow:'Reset budgets now',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
   mrIntro:'Tick the budgets to reset to their monthly amount. Unticked ones keep what is left + the monthly amount (spending not finished yet).',
   mrUnticked:'Unticked: left + monthly amount.',mrLeftover:'Left over from the reset budgets',mrHaveQ:'Do you really still have this {x} in your wallets?',
   mrHaveYes:'Yes: put it into savings',mrHaveNo:'No (unrecorded spending): reset without sharing it',mrToSavings:'{x} will go into savings',
@@ -926,6 +928,13 @@ function normalise(d){
   return d;
 }
 function reload(){ return pull(); }
+function osDone(){
+  const B=balances(), pays=[], left={};
+  CM.extra.forEach((x,i)=>{ const env=$('osSel'+i).value; if(!env) return;
+    const l=(left[env]!==undefined?left[env]:Math.round(B.env[env]||0)), a=Math.min(x.amount,l); if(a<=0) return; left[env]=l-a;
+    pays.push(row({type:'debtpay',amount:a,env,date:x.date,grp:x.grp,ref:x.ref.replace(/-[^-]+$/,'-'+uid().slice(-6)),note:envName(x.env)})); });
+  closeAsk(); CM.o.osDone=true; CM.o.extra=CM.extra; CM.o.pays=pays; commit(CM.rows,CM.msg,CM.o);
+}
 /** Personal expenses above what is left in a category: the extra is "borrowed" (shown in Loans & advances). */
 function overspendRows(rows){
   const B=balances(), used={}, extra=[];
@@ -942,8 +951,35 @@ function debtItems(){
     if(r.type==='budget') it.out+=r.amount; else if(r.type==='debtpay') it.back+=r.amount; });
   return Object.values(m).map(x=>Object.assign(x,{left:Math.round(x.out-x.back)})).filter(x=>x.left>0);
 }
-function commit(rows,msg){
-  rows=rows.concat(overspendRows(rows));
+/** Wallets that would go below 0 with these rows (old = rows being replaced by an edit). */
+function walletNeg(rows,old){
+  const B=balances().acc, d={}, ch=(r,s)=>{ if(r.type==='expense') d[r.acc]=(d[r.acc]||0)-s*r.amount;
+    else if(r.type==='transfer'){ d[r.acc]=(d[r.acc]||0)-s*r.amount; d[r.acc2]=(d[r.acc2]||0)+s*r.amount; }
+    else if(r.type==='income') d[r.acc]=(d[r.acc]||0)+s*r.amount; };
+  rows.forEach(r=>ch(r,1)); (old||[]).forEach(r=>ch(r,-1));
+  return Object.keys(d).filter(a=>a&&a!==LOAN_ACC&&d[a]<0&&Math.round((B[a]||0)+d[a])<0).map(a=>({acc:a,now:Math.round(B[a]||0),after:Math.round((B[a]||0)+d[a])}));
+}
+function askBox(html){ let el=$('askBox'); if(!el){ el=document.createElement('div'); el.id='askBox'; el.className='askbox'; document.body.appendChild(el); } el.innerHTML=`<div class="card askcard">${html}</div>`; el.style.display='flex'; }
+function closeAsk(){ const el=$('askBox'); if(el) el.style.display='none'; }
+let CM=null;
+/** Save rows. Asks first if a wallet would go negative; then, for an overspent budget, which budget covers it. */
+function commit(rows,msg,o){
+  o=o||{};
+  if(!o.walletOk){ const neg=walletNeg(rows,o.old);
+    if(neg.length){ CM={rows,msg,o};
+      askBox(`<b>⚠️ ${t('negTitle')}</b>`+neg.map(n=>`<div class="row" style="margin-top:6px"><span class="grow">${esc(accName(n.acc))}</span><span>${fmt(n.now)} → <b class="neg">${fmt(n.after)}</b></span></div>`).join('')+
+        `<div class="muted" style="margin:8px 0">${t('negQ')}</div><div class="two"><button class="btn sec" onclick="closeAsk()">${t('negNo')}</button><button class="btn" style="background:var(--over)" onclick="closeAsk();CM.o.walletOk=true;commit(CM.rows,CM.msg,CM.o)">${t('negYes')}</button></div>`);
+      return; } }
+  if(o.pre){ o.pre(); o.pre=null; }
+  if(!o.osDone){ const extra=overspendRows(rows);
+    if(extra.length){ CM={rows,msg,o,extra}; const B=balances(), used=new Set(extra.map(x=>x.env));
+      const others=cats('').filter(c=>!used.has('c:'+c.id)&&(B.env['c:'+c.id]||0)>0).sort((a,b)=>(B.env['c:'+b.id]||0)-(B.env['c:'+a.id]||0));
+      askBox(`<b>⚠️ ${t('osTitle')}</b>`+extra.map((x,i)=>`<div style="margin-top:8px">${esc(envName(x.env))}: <b class="neg">${fmt(x.amount)}</b> ${t('osOver')}</div>
+        <div class="f" style="margin-top:4px"><label>${t('osFrom')}</label><select id="osSel${i}">${others.map(c=>`<option value="c:${c.id}">${esc(em(c)+' '+nm(c))} · ${t('left')} ${fmt(B.env['c:'+c.id])}</option>`).join('')}<option value="">⚠️ ${t('osKeep')}</option></select></div>`).join('')+
+        `<div class="muted" style="margin:6px 0 8px">${t('osNote')}</div><button class="btn block" onclick="osDone()">${t('save')}</button>`);
+      return; }
+    o.extra=[]; }
+  rows=rows.concat(o.extra||[]).concat(o.pays||[]);
   D.ledger.push(...rows);
   closeSheet(); render();
   call('apiAppend',rows);
@@ -1040,7 +1076,7 @@ function vHome(){
   // Budgets
   const pc=cats(), totB=pc.reduce((s,c)=>s+(B.env['c:'+c.id]||0),0);
   const budPos=pc.reduce((s,c)=>s+Math.max(0,B.env['c:'+c.id]||0),0);
-  if(budPos>0&&Math.round(budPos-totW)>0) h+=`<div class="card" style="margin-top:12px;border-left:4px solid var(--warn)">⚠️ ${t('overBudget').replace('{b}',fmt(budPos)).replace('{w}',fmt(totW)).replace('{d}',fmt(budPos-totW))}</div>`;
+  if(budPos>0) h+=`<div class="card" style="margin-top:12px">${bvwBar(budPos,totW)}</div>`;
   const negW=W.filter(a=>(B.acc[a.id]||0)<0);
   if(negW.length) h+=`<div class="card" style="border-left:4px solid var(--over)"><span class="muted">ℹ️ ${t('negWallet').replace('{w}',negW.map(a=>em(a)+' '+nm(a)).join(', '))}</span></div>`;
   const ps=periodStart(''), spP=spentSince(''), tick=Math.min(1,((new Date(today())-new Date(ps))/86400000+1)/30.44);
@@ -1066,7 +1102,7 @@ function fundSection(f,AB,m){
     <div class="fundcard" style="--c:${col}"><div class="held">${t('heldIn')}: ${held||'—'}</div>
     ${f.cats&&f.kind!=='event'?`<div class="row" style="margin-bottom:8px"><div class="grow muted">${periodStart(f.id)>'0001'?t('missionSince').replace('{d}',dateLabel(periodStart(f.id))):'—'}</div><button class="btn sm ghost" style="color:${col}" onclick="askMission(this,'${f.id}')">🔄 ${t('startMission')}</button></div>`:''}
     ${(()=>{ if(!f.cats) return ''; const bp=cats(f.id).reduce((s,c)=>s+Math.max(0,FB.env['c:'+c.id]||0),0);
-      return bp>0&&Math.round(bp-tot)>0?`<div class="muted" style="margin-bottom:8px;color:var(--warn)">⚠️ ${t('overBudget').replace('{b}',fmt(bp)).replace('{w}',fmt(tot)).replace('{d}',fmt(bp-tot))}</div>`:''; })()}
+      return bp>0?`<div style="margin-bottom:8px">${bvwBar(bp,tot)}</div>`:''; })()}
     ${(()=>{ const neg=fundWallets(f.id).filter(a=>Math.round(FB.acc[a.id]||0)<0); return neg.length?`<div class="muted" style="margin-bottom:8px">ℹ️ ${t('negWallet').replace('{w}',neg.map(a=>em(a)+' '+nm(a)).join(', '))}</div>`:''; })()}
     <div class="row"><button class="btn sm" style="background:${col}" onclick="openIrregular('${f.id}')">💰 ${t('income_t')}</button>
     <button class="btn sm sec" onclick="openExpense('','${f.id}',true)">🧾 ${t('addExpense')}</button>
@@ -1156,7 +1192,10 @@ function groupInfo(rs){
 }
 function groupInfo0(rs){
   const dbt=rs.filter(x=>x.ref&&x.ref.startsWith('debt-')&&x.type==='budget');
-  if(dbt.length&&dbt.length<rs.length){ const g=groupInfo0(rs.filter(x=>!dbt.includes(x))); g.lines=(g.lines||[]).concat(['⚠️ '+t('overspentNote')+' '+fmt(dbt.reduce((s,x)=>s+x.amount,0))]); return g; }
+  const cov=rs.filter(x=>x.type==='debtpay');
+  if(dbt.length&&dbt.length+cov.length<rs.length){ const g=groupInfo0(rs.filter(x=>!dbt.includes(x)&&!cov.includes(x)));
+    const ct=cov.reduce((s,x)=>s+x.amount,0), dt=dbt.reduce((s,x)=>s+x.amount,0);
+    g.lines=(g.lines||[]).concat(cov.map(x=>'↪ '+t('osCovered')+' '+envName(x.env)+' '+fmt(x.amount))).concat(dt-ct>0?['⚠️ '+t('overspentNote')+' '+fmt(dt-ct)]:[]); return g; }
   if(rs[0].type==='debtpay') return {k:'k-mv',label:'✅ '+t('overspentS')+' · '+rs[0].note,amt:rs[0].amount,lines:[rs[0].env?'← '+envName(rs[0].env):'← '+t('coverNewMoney')]};
   if(rs[0].ref&&rs[0].ref.startsWith('month-')) return {k:'k-mv',label:'🗓️ '+t('mrTitle'),amt:rs.filter(x=>x.type==='budget'&&x.amount>0).reduce((s,x)=>s+x.amount,0),lines:[]};
   const r=rs[0], tot=rs.reduce((s,x)=>s+x.amount,0);
@@ -1392,6 +1431,15 @@ function lenderKey(x){ return !x.fund&&isSav(x.src)?'@sav':x.fund; }
 function savLentOut(){ return loanItems().filter(x=>!x.fund&&x.kind!=='B'&&x.left>0&&isSav(x.src)).reduce((s,x)=>s+x.left,0); }
 /** Wallets a fund's money can be taken from / returned to. */
 function loanWallets(fund){ return fund?fundWallets(fund):wallets().concat(savWallets()); }
+/** Budgets vs money in the wallets, as a bar: the wallets' part of the budgets; the red part is what is missing. */
+function bvwBar(bud,wal){
+  const short=Math.round(bud-wal), max=Math.max(bud,wal,1), pw=Math.max(0,Math.min(100,wal/max*100)), pb=Math.min(100,bud/max*100);
+  return `<div class="row" style="font-size:13px;margin-bottom:4px"><span class="grow">${t('budgets')} <b>${fmt(bud)}</b></span><span>👛 ${t('accounts')} <b>${fmt(wal)}</b></span></div>
+    <div style="position:relative;height:10px;border-radius:6px;background:${short>0?'#fde2e1':'#e6f4ea'};overflow:hidden">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:${pw}%;background:${short>0?'#f59e0b':'#16a34a'}"></div>
+      ${short<0?`<div style="position:absolute;top:0;bottom:0;left:${pb}%;width:2px;background:#14532d"></div>`:''}</div>
+    <div class="muted" style="font-size:12px;margin-top:3px;${short>0?'color:#b91c1c':''}">${short>0?'⚠️ '+t('bvwShort').replace('{d}',fmt(short)):t('bvwOk').replace('{d}',fmt(-short))}</div>`;
+}
 function loanSection(){
   const L=loanItems().filter(x=>x.left>0), DB=debtItems(); if(!L.length&&!DB.length) return '';
   const out=L.filter(x=>x.kind==='L'||x.kind==='A').reduce((s,x)=>s+x.left,0), owed=L.filter(x=>x.kind==='B'||x.kind==='F').reduce((s,x)=>s+x.left,0)+DB.reduce((s,x)=>s+x.left,0);
@@ -1567,8 +1615,8 @@ function saveEdit(){
   const o=ED.r, nr=Object.assign({},o,{id:uid(),amount:o.amount<0?-a:a,date:$('edDate').value||o.date,note:$('edNote').value});
   if(ED.wf) nr[ED.wf]=pickVal('edAcc')||o[ED.wf];
   if($('edEnv')) nr.env=$('edEnv').value;
-  D.ledger=D.ledger.filter(r=>r.grp!==ED.g); call('apiDeleteGroup',ED.g);
-  commit([row(nr)],t('saved'));
+  const g=ED.g, old=D.ledger.filter(r=>r.grp===g);
+  commit([row(nr)],t('saved'),{old,pre:()=>{ D.ledger=D.ledger.filter(r=>r.grp!==g); call('apiDeleteGroup',g); }});
 }
 
 /* ----- One loan: all its entries (edit / delete), pay back, delete the whole loan ----- */
@@ -1874,7 +1922,7 @@ function openIrregular(fund){
     sheet('💰 '+t('irregular'),fundPick(fund,"openIrregular('FUND')")+calcHtml(0)+`<div class="lbl">${t('storedIn')}</div>`+walletPick('iAcc',null,fw)+
       `<div class="two"><div class="f"><input id="iDate" type="date" value="${today()}"></div><div class="f"><input id="iNote" placeholder="${t('incFrom')}"></div></div>`+
       (false?``
-        :`<button class="btn block" id="pvGo" style="background:${fundColor(fund)}" onclick="if(!pickVal('iAcc')){toast(t('pickWallet'));return;}if(!$('iNote').value.trim()){toast(t('incFromQ'));$('iNote').focus();return;}P={total:calcVal(),lines:[],fund:'${fund}'};if(P.total)irregSave()">${t('save')}</button>`)+
+        :`<button class="btn block" id="pvGo" style="background:${fundColor(fund)}" onclick="if(!pickVal('iAcc')){toast(t('pickWallet'));return;}P={total:calcVal(),lines:[],fund:'${fund}'};if(P.total)irregSave()">${t('save')}</button>`)+
       `<div id="pvWrap" style="margin-top:10px"></div><div id="pvBtn"></div>`+keypadHtml());
     return;
   }
@@ -1892,7 +1940,6 @@ function irMode(){ const m=pickVal('iMode'), one=m==='one'; $('iOne').style.disp
 function irregPreview(){
   const a=calcVal(); if(!a) return;
   if(!pickVal('iAcc')){ toast(t('pickWallet')); return; }
-  if(!$('iNote').value.trim()){ toast(t('incFromQ')); $('iNote').focus(); return; }
   if(pickVal('iMode')==='wallet'){ P={total:a,lines:[]}; irregSave(); return; }   // just money in the wallet, nothing shared or budgeted
   if(pickVal('iMode')==='one'){ P={total:a,lines:[{env:$('iEnv').value,amount:a}]}; irregSave(); return; }
   pvShow(irregularSplit(a,$('iDate').value||today()),'irregSave');
