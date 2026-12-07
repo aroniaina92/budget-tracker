@@ -264,7 +264,7 @@ const TX = {
   withdrawGoal:'Utiliser l\'épargne',advanced:'Options avancées',overspentNote:'dépassement (emprunté)',overspentS:'Dépassement',overspentSub:'Dépensé au-delà du budget — à compenser',cover:'Compenser',
   coverFromBudget:'Prendre sur un autre budget',coverNewMoney:'Avec de l\'argent nouveau (revenu reçu)',coverWhich:'Budget qui compense',coverNote:'Ce budget diminue de ce montant.',
   coverNewNote:'À utiliser quand un nouveau revenu couvre ce dépassement.',noBudgetLeft:'Aucun autre budget n\'a de reste : le dépassement reste en emprunt jusqu\'au mois prochain ou un nouveau revenu.',
-  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',spentOn:'Dépensé pour',loanName:'Nom / note',loanDelete:'Supprimer ce prêt (toutes ses lignes)',details:'détails',goal:'Objectif',adjustBudget:'Ajuster le budget',edit:'Modifier',editEntry:'Modifier',spentSince:'Dépensé depuis le',catHist:'Historique',mrReset:'Remettre',mrResetNow:'Remettre les budgets maintenant',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
+  coverTooMuch:'Ce budget n\'a que {x}',mrTitle:'Budgets du mois',saved2:'Épargné',salaryW:'salaire',spentOn:'Dépensé pour',loanName:'Nom / note',loanDelete:'Supprimer ce prêt (toutes ses lignes)',details:'détails',goal:'Objectif',adjustBudget:'Ajuster le budget',edit:'Modifier',editEntry:'Modifier',spentSince:'Dépensé depuis le',catHist:'Historique',mrReset:'Remettre',mrResetNow:'Remettre les budgets maintenant',mrPrompt:'Nouveau mois : remettez les budgets à leur montant mensuel.',mrStart:'Mettre en place',
   mrIntro:'Cochez les budgets à remettre à leur montant mensuel. Les non cochés gardent leur reste + le montant mensuel (dépenses pas encore terminées).',
   mrUnticked:'Non coché : reste + montant mensuel.',mrLeftover:'Reste des budgets remis à zéro',mrHaveQ:'Avez-vous vraiment encore ces {x} dans vos portefeuilles ?',
   mrHaveYes:'Oui : le mettre dans l\'épargne',mrHaveNo:'Non (dépenses non notées) : remettre à zéro sans répartir',mrToSavings:'{x} iront dans l\'épargne',
@@ -342,7 +342,7 @@ const TX = {
   withdrawGoal:'Use savings',advanced:'Advanced options',overspentNote:'overspent (borrowed)',overspentS:'Overspent',overspentSub:'Spent beyond the budget — to cover',cover:'Cover',
   coverFromBudget:'Take it from another budget',coverNewMoney:'With new money (income received)',coverWhich:'Budget that covers it',coverNote:'That budget goes down by this amount.',
   coverNewNote:'Use this when new income covers the overspending.',noBudgetLeft:'No other budget has money left: the overspending stays borrowed until next month or new income.',
-  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',spentOn:'Spent on',loanName:'Name / note',loanDelete:'Delete this loan (all its entries)',details:'details',goal:'Goal',adjustBudget:'Adjust budget',edit:'Edit',editEntry:'Edit entry',spentSince:'Spent since',catHist:'History',mrReset:'Reset',mrResetNow:'Reset budgets now',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
+  coverTooMuch:'That budget only has {x}',mrTitle:'Monthly budgets',saved2:'Saved',salaryW:'salary',spentOn:'Spent on',loanName:'Name / note',loanDelete:'Delete this loan (all its entries)',details:'details',goal:'Goal',adjustBudget:'Adjust budget',edit:'Edit',editEntry:'Edit entry',spentSince:'Spent since',catHist:'History',mrReset:'Reset',mrResetNow:'Reset budgets now',mrPrompt:'New month: reset the budgets to their monthly amount.',mrStart:'Set up',
   mrIntro:'Tick the budgets to reset to their monthly amount. Unticked ones keep what is left + the monthly amount (spending not finished yet).',
   mrUnticked:'Unticked: left + monthly amount.',mrLeftover:'Left over from the reset budgets',mrHaveQ:'Do you really still have this {x} in your wallets?',
   mrHaveYes:'Yes: put it into savings',mrHaveNo:'No (unrecorded spending): reset without sharing it',mrToSavings:'{x} will go into savings',
@@ -1000,7 +1000,7 @@ function budgetTile(key,o,B,spentM,cls,style,tick){
 function goalTile(g,B){
   const bal=B.env['g:'+g.id]||0, tg=num(g.target), pct=tg?Math.min(100,bal/tg*100):0, dl=effDeadline(g,today());
   const badge=tg&&bal>=tg?`<span class="badge ok">✓</span>`:'';
-  return `<button class="tile s-goal" onclick="go('goals')">${badge}<span class="e">${esc(em(g))}</span><span class="n">${esc(nm(g))}</span>
+  return `<button class="tile s-goal" onclick="openCat('g:${g.id}')">${badge}<span class="e">${esc(em(g))}</span><span class="n">${esc(nm(g))}</span>
     <span class="v">${fmt(bal)}</span><span class="s">${tg?Math.floor(pct)+' % · '+fmtK(tg):''}</span><span class="s">${dl?'⏳ '+monthLabel(dl.slice(0,7)):'&nbsp;'}</span>
     <span class="pb"><i class="${pct>=100?'done':''}" style="width:${pct}%"></i></span></button>`;
 }
@@ -1094,7 +1094,7 @@ function vGoals(){
     if(tg&&bal>=tg) chip=`<span class="chip ok">${t('reached')}</span>`;
     else if(dl&&dl<d) chip=`<span class="chip exp">${t('expired')}</span>`;
     if(isTrue(g.yearly)) chip+=`<span class="chip">${t('yearly')}</span>`;
-    return `<div class="gtile" style="--c:${GCOL[i%GCOL.length]}">
+    return `<div class="gtile" role="button" style="--c:${GCOL[i%GCOL.length]};cursor:pointer" onclick="if(!event.target.closest('button'))openCat('g:${g.id}')">
       <div class="top2"><span class="e">${esc(em(g))}</span><span class="n">${esc(nm(g))}</span></div>
       <div class="v">${fmt(bal)}</div>
       <div class="s">${tg?`${Math.floor(pct)} % · ${t('target')} ${fmt(tg)}`:(g.kind==='goal'?t('noTarget'):t('reserve'))}</div>
@@ -1504,12 +1504,16 @@ function openCat(key){
   const rows=D.ledger.filter(r=>(r.env===key||r.env2===key)&&!(r.ref||'').startsWith('debt-')||((r.ref||'').startsWith('debt-')&&r.env===key&&r.type==='budget'))
     .sort((x,y)=>(y.date+y.created).localeCompare(x.date+x.created)).slice(0,80);
   const P0=period(fund);
-  let h=`<div class="card"><div class="row"><div class="grow muted">${t('left')}</div><span class="amt ${bal<0?'neg':''}">${fmt(bal)}</span></div>
+  const goal=key.startsWith('g:'), go_=goal?envObj(key):null, tg=goal?num(go_&&go_.target):0;
+  let h=goal?`<div class="card"><div class="row"><div class="grow muted">${t('saved2')}</div><span class="amt">${fmt(bal)}</span></div>
+    ${tg?`<div class="row muted"><div class="grow">${t('target')}</div><span>${fmt(tg)} · ${Math.floor(Math.min(100,bal/tg*100))} %</span></div>`:''}</div>
+    <div class="two"><button class="btn" style="background:#d97706" ${bal<=0?'disabled':''} onclick="openExpense('${key}')">🧾 ${t('use')}</button><button class="btn sec" ${bal<=0?'disabled':''} onclick="openSavTransfer('${key}')">🔀 ${t('transfer')}</button></div>`
+   :`<div class="card"><div class="row"><div class="grow muted">${t('left')}</div><span class="amt ${bal<0?'neg':''}">${fmt(bal)}</span></div>
     <div class="row muted"><div class="grow">${t('spentSince')} ${dateLabel(P0.date)}</div><span>${fmt(sp)} / ${fmt(bal+sp)}</span></div></div>
     <button class="btn block" style="background:#d97706" onclick="openExpense('${key}')">🧾 ${t('addExpense')}</button>
     <h2>${t('catHist')}</h2><div class="card whist">`+(rows.length?rows.map(r=>{
       const out=r.type==='expense'||(r.type==='move'&&r.env===key)||(r.type==='debtpay'), v=(out?-1:1)*r.amount;
-      const lab=r.type==='expense'?'🧾 '+accName(r.acc):r.type==='income'?'💰 '+accName(r.acc):r.type==='budget'?((r.ref||'').startsWith('debt-')?'⚠️ '+t('overspentNote'):'📋 '+(r.note||t('budgets'))):
+      const lab=r.type==='expense'?'🧾 '+accName(r.acc):r.type==='income'?'💰 '+accName(r.acc)+(r.ref&&r.ref.startsWith('sal-')?' · '+t('salaryW'):''):r.type==='budget'?((r.ref||'').startsWith('debt-')?'⚠️ '+t('overspentNote'):'📋 '+(r.note||t('budgets'))):
         r.type==='move'?(r.env===key?'→ '+envLabel(r.env2,rf(r)):'← '+envLabel(r.env,rf(r))):r.type==='debtpay'?'✅ '+t('overspentS')+' · '+r.note:r.type==='adjust'?'🔧 '+t('adjustment'):r.type;
       const ed=(r.type==='expense'||r.type==='income')&&editable(r.grp)?`<button class="btn ghost sm" onclick="openEdit('${r.grp}')">✏️</button>`:'';
       return `<div class="wr"><div class="grow"><div>${esc(lab)}</div><div class="d">${dateLabel(r.date)}${r.note&&r.type!=='budget'&&r.type!=='debtpay'?' · '+esc(r.note):''}</div></div><span class="amt ${v<0?'neg':'pos'}">${v>0?'+':''}${fmt(v)}</span>${ed}</div>`;
