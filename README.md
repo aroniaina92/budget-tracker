@@ -100,7 +100,7 @@ A wallet below 0 just means a withdrawal or transfer was not recorded (e.g. Bank
 
 **Additional income** has an optional *From where?* field. Destinations: share by the rule, one budget/goal, or *👛 Only into the wallet* (no sharing, no budget).
 
-**Not enough in a wallet**: when an expense or transfer would make a wallet negative, the app shows the wallet's balance before → after and asks *Yes, save* or *No, go back*.
+**Not enough in a wallet**: when an expense or transfer would make a wallet negative (checked on the share of the fund the entry belongs to: a Field work expense from Cash only looks at Field work's money in Cash), the app shows the wallet's balance before → after and asks *Yes, save* or *No, go back*.
 
 **Edit an entry**: a single expense or income has ✏️ *Edit* in the History page and on the budget page — change the amount, wallet, category, date or note. Overspending is recalculated. Loan entries can be edited too (amount, wallet, name, date and, for *Borrow between funds* or a pay-back counted as spending, the category it was spent on). Tap a loan's name in 🤝 Loans & advances to see all its entries: ✏️ edit, ✕ delete one entry, or *Delete this loan* (all its entries). Transfers, salaries and the monthly reset are still deleted and re-entered.
 

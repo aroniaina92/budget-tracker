@@ -953,11 +953,15 @@ function debtItems(){
 }
 /** Wallets that would go below 0 with these rows (old = rows being replaced by an edit). */
 function walletNeg(rows,old){
-  const B=balances().acc, d={}, ch=(r,s)=>{ if(r.type==='expense') d[r.acc]=(d[r.acc]||0)-s*r.amount;
-    else if(r.type==='transfer'){ d[r.acc]=(d[r.acc]||0)-s*r.amount; d[r.acc2]=(d[r.acc2]||0)+s*r.amount; }
-    else if(r.type==='income') d[r.acc]=(d[r.acc]||0)+s*r.amount; };
+  // one wallet can hold money of several funds: check the share of the fund the entry belongs to
+  const d={}, k=(r,a)=>rf(r)+'|'+a, add=(key,v)=>{ d[key]=(d[key]||0)+v; }, ch=(r,s)=>{ if(r.type==='expense') add(k(r,r.acc),-s*r.amount);
+    else if(r.type==='transfer'){ add(k(r,r.acc),-s*r.amount); add(k(r,r.acc2),s*r.amount); }
+    else if(r.type==='income') add(k(r,r.acc),s*r.amount); };
   rows.forEach(r=>ch(r,1)); (old||[]).forEach(r=>ch(r,-1));
-  return Object.keys(d).filter(a=>a&&a!==LOAN_ACC&&d[a]<0&&Math.round((B[a]||0)+d[a])<0).map(a=>({acc:a,now:Math.round(B[a]||0),after:Math.round((B[a]||0)+d[a])}));
+  const BF={};
+  return Object.keys(d).map(key=>{ const [f,a]=key.split('|'); if(!a||a===LOAN_ACC||d[key]>=0) return null;
+      const now=Math.round(((BF[f]=BF[f]||balances(null,f)).acc[a])||0), after=Math.round(now+d[key]);
+      return after<0?{acc:a,fund:f,now,after}:null; }).filter(Boolean);
 }
 function askBox(html){ let el=$('askBox'); if(!el){ el=document.createElement('div'); el.id='askBox'; el.className='askbox'; document.body.appendChild(el); } el.innerHTML=`<div class="card askcard">${html}</div>`; el.style.display='flex'; }
 function closeAsk(){ const el=$('askBox'); if(el) el.style.display='none'; }
@@ -967,7 +971,7 @@ function commit(rows,msg,o){
   o=o||{};
   if(!o.walletOk){ const neg=walletNeg(rows,o.old);
     if(neg.length){ CM={rows,msg,o};
-      askBox(`<b>⚠️ ${t('negTitle')}</b>`+neg.map(n=>`<div class="row" style="margin-top:6px"><span class="grow">${esc(accName(n.acc))}</span><span>${fmt(n.now)} → <b class="neg">${fmt(n.after)}</b></span></div>`).join('')+
+      askBox(`<b>⚠️ ${t('negTitle')}</b>`+neg.map(n=>`<div class="row" style="margin-top:6px"><span class="grow">${esc(accName(n.acc))}${n.fund?' · '+esc(fundName(n.fund)):''}</span><span>${fmt(n.now)} → <b class="neg">${fmt(n.after)}</b></span></div>`).join('')+
         `<div class="muted" style="margin:8px 0">${t('negQ')}</div><div class="two"><button class="btn sec" onclick="closeAsk()">${t('negNo')}</button><button class="btn" style="background:var(--over)" onclick="closeAsk();CM.o.walletOk=true;commit(CM.rows,CM.msg,CM.o)">${t('negYes')}</button></div>`);
       return; } }
   if(o.pre){ o.pre(); o.pre=null; }
